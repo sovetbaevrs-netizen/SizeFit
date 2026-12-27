@@ -21,10 +21,11 @@ class SizeFitApplication : Application() {
 
         // 1. Register unified AdMob adapter and UMP consent handler BEFORE starting AdsCenter
         Interhost.register(AdMobInterhostAdapter())
+        Interhost.register(com.interhost.sizefit.ads.YandexInterhostAdapter())
         Interhost.consent(ConsentAndReview)
         Interhost.setPolicy(
-            knownAdult = true,
-            yandexConsent = false,
+            knownAdult = getSharedPreferences("ad_privacy", MODE_PRIVATE).getBoolean("adult_confirmed", false),
+            yandexConsent = getSharedPreferences("ad_privacy", MODE_PRIVATE).getBoolean("yandex_contextual", false),
             houseConsent = false,
             countryCode = Locale.getDefault().country.uppercase(Locale.US)
         )
@@ -34,9 +35,10 @@ class SizeFitApplication : Application() {
         // 2. Start INTERHOST Ads Center immediately on main thread
         AdsCenter.start(this)
 
-        // 3. Initialize Google Mobile Ads off the main thread to avoid cold-start stalls / ANRs
         appScope.launch {
-            MobileAds.initialize(this@SizeFitApplication)
+            val cutoff = System.currentTimeMillis() - 24L * 60 * 60 * 1000
+            com.interhost.sizefit.util.FileUtils.getOutputCacheDir(this@SizeFitApplication)
+                .listFiles()?.filter { it.isFile && it.lastModified() < cutoff }?.forEach { it.delete() }
         }
     }
 }

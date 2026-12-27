@@ -105,14 +105,15 @@ fun ImagesToPdfScreen(
         }
     }
 
-    val needsUnlock = !batchUnlocked && selectedFiles.size > AdConfig.FREE_BATCH_LIMIT
+    val needsUnlock = false
 
+    androidx.activity.compose.BackHandler(enabled = isProcessing) {}
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.tool_images_to_pdf_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = onBack, enabled = !isProcessing) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                             contentDescription = stringResource(R.string.btn_back)
@@ -132,6 +133,7 @@ fun ImagesToPdfScreen(
         ) {
             OutlinedButton(
                 onClick = { picker.launch(arrayOf("image/*")) },
+                enabled = !isProcessing,
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp)
             ) {
@@ -378,7 +380,7 @@ fun ImagesToPdfScreen(
                             if (activity != null) {
                                 AdManager.showInterstitialAfterTask(activity)
                             }
-                        } catch (_: Exception) {
+                        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) {
                             errorMessage = context.getString(R.string.error_generic)
                         } finally {
                             isProcessing = false

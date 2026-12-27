@@ -41,9 +41,11 @@ object VideoCompressor {
         val mainHandler = Handler(Looper.getMainLooper())
         val base = FileUtils.baseNameWithoutExtension(originalName)
         val outName = "${base}_sizefit.mp4"
-        val outFile = File(FileUtils.getOutputCacheDir(context), "${System.currentTimeMillis()}_$outName")
+        val outFile = File.createTempFile("video_", ".mp4", FileUtils.getOutputCacheDir(context)).also { it.delete() }
 
         mainHandler.post {
+            if (!cont.isActive) return@post
+            try {
             val videoSettings = VideoEncoderSettings.Builder()
                 .setBitrate(preset.targetVideoBitrate)
                 .build()
@@ -72,7 +74,7 @@ object VideoCompressor {
                     override fun onCompleted(composition: Composition, exportResult: ExportResult) {
                         mainHandler.removeCallbacks(pollRunnable)
                         onProgress(100)
-                        if (cont.isActive) {
+                        if (cont.isActive && outFile.length() > 0) {
                             cont.resume(
                                 ProcessedFileResult(
                                     outputFile = outFile,
@@ -84,6 +86,9 @@ object VideoCompressor {
                                     isVideo = true
                                 )
                             )
+                        } else {
+                            outFile.delete()
+                            if (cont.isActive) cont.resumeWithException(IllegalStateException("Empty video export"))
                         }
                     }
 
@@ -122,6 +127,10 @@ object VideoCompressor {
 
             transformer.start(editedMediaItem, outFile.absolutePath)
             mainHandler.post(pollRunnable)
+            } catch (e: Exception) {
+                outFile.delete()
+                if (cont.isActive) cont.resumeWithException(e)
+            }
         }
     }
 }

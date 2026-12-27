@@ -92,4 +92,11 @@
     <string name="video_480p">480p (Ең кіші)</string>
     <string name="video_compressing">Бейне офлайн сығылуда…</string>
     <string name="video_error">Бұл бейнені құрылғыда сығу мүмкін болмады.</string>
+    <string name="privacy_options">Құпиялық параметрлері</string>
+    <string name="privacy_policy">Құпиялық саясаты</string>
+    <string name="result_not_smaller">Нәтиже бастапқы файлдан кіші емес.</string>
+    <string name="yandex_contextual">Яндекс жеке бейімделмеген жарнамасына рұқсат беру</string>
+    <string name="reward_unavailable">Жарнама қолжетімсіз. Кейінірек қайталап көріңіз.</string>
+    <string name="adult_confirmation">Мен 18 жастамын немесе одан асқанмын (жарнамаға рұқсат)</string>
+    <string name="saved_partial">%2$d файлдың %1$d сақталды.</string>
 </resources>

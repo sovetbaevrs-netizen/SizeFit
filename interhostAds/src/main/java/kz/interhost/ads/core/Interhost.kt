@@ -143,6 +143,7 @@ object Interhost {
         if(!adult)google=false
         country=countryCode.takeIf{it.matches(Regex("[A-Z]{2}"))}?:""
     }
+    @JvmStatic fun setYandexConsent(value:Boolean){ui();yandex=adult&&value;cancelAll()}
     @JvmStatic fun requestConsent(activity:Activity){ui();google=false;cancelAll();val generation=++consentGeneration
         if(adult&&!premium)privacy?.request(activity){if(generation==consentGeneration)google=adult&&it}}
     @JvmStatic fun showPrivacyOptions(activity:Activity){ui();google=false;cancelAll();val generation=++consentGeneration
@@ -171,8 +172,10 @@ object Interhost {
     }
     @JvmStatic fun showInterstitial(activity:Activity,placement:String){start(activity as? LifecycleOwner,null,placement,setOf("interstitial"),null)}
     @JvmStatic fun showAppOpen(activity:Activity){start(activity as? LifecycleOwner,null,"app_open",setOf("app_open"),null)}
-    @JvmStatic fun showRewarded(activity:Activity,placement:String,callback:RewardCallback){
+    @JvmStatic fun showRewarded(activity:Activity,placement:String,callback:RewardCallback):Boolean {
+        if(placement in running) return false
         start(activity as? LifecycleOwner,null,placement,setOf("rewarded","rewarded_interstitial"),callback)
+        return placement in running
     }
     @JvmStatic fun unbind(placement:String){ui();running[placement]?.close()}
     private fun allowed(net:String)=adult&&!premium&&when(net){"admob"->google;"yandex"->yandex;"house"->house;else->false}
@@ -184,7 +187,7 @@ object Interhost {
     private fun start(owner:LifecycleOwner?,box:ViewGroup?,k:String,formats:Set<String>,reward:RewardCallback?,reference:String?=null){
         ui()
         if(!adult||premium||!active()||owner==null||k in running)return
-        val activity=owner as? Activity ?: box?.context as? Activity ?: return
+        val activity=owner as? Activity ?: box?.context?.let{ctx -> generateSequence(ctx){(it as? android.content.ContextWrapper)?.baseContext?.takeIf { b -> b !== it }}.filterIsInstance<Activity>().firstOrNull()} ?: return
         if(!owner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)||activity.isFinishing||activity.isDestroyed)return
         if(box!=null&&(!box.isShown||!box.isAttachedToWindow||box.width<=0||box.childCount!=0))return
         val slot=config?.optJSONObject("placements")?.optJSONObject(k)?:return
@@ -295,10 +298,10 @@ object Interhost {
                 }
             }
             if(!listener.valid()){close();return}
-            val timeout=if(format=="app_open")1500L else slot.optJSONObject("limits")?.optLong("timeout_ms",7000)?.coerceIn(1000L,15000L)?:7000L
+            val timeout=if(format=="app_open")2500L else slot.optJSONObject("limits")?.optLong("timeout_ms",7000)?.coerceIn(1000L,15000L)?:7000L
             listener.count("request_started")
             pendingTimeout=Runnable{listener.fail("timeout")}.also{main.postDelayed(it,timeout)}
-            val request=Request(a,box.get(),format,slot.optJSONObject("units")?.optString(net)?:"",slot,debug,listener,reference)
+            val request=Request(a,box.get(),format,slot.optJSONObject("units")?.optString(net)?:"",slot,debug || config?.optBoolean("test_mode", false)==true,listener,reference)
             runCatching{adapters.getValue(net).load(request)}.onSuccess{if(closed||current!==attempt)it() else cancel=it}.onFailure{listener.failed()}
         }
     }

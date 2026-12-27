@@ -1,6 +1,6 @@
 # SizeFit — Offline Photo, PDF & Video Compressor (Android)
 
-**SizeFit** is a 100% offline-first Android utility built with **Kotlin + Jetpack Compose (Material 3)** for compressing and converting images, PDFs, and videos with **Google AdMob** monetization.
+**SizeFit** is a 100% offline-first Android utility built with **Kotlin + Jetpack Compose (Material 3)** for compressing and converting images, PDFs, and videos with signed Ads Center routing for **Google AdMob and Yandex**.
 
 All file processing runs strictly on-device — zero backend, zero server costs, maximum privacy.
 
@@ -27,11 +27,11 @@ All file processing runs strictly on-device — zero backend, zero server costs,
    - Reorder images (`↑` / `↓`) before exporting
 
 3. **Compress PDF**
-   - Shrink heavy PDF documents offline via `PdfRenderer` + `PdfDocument`
+   - Shrink eligible embedded images offline with PDFBox while preserving the original PDF page objects
    - Shows page count and before → after size savings
 
 4. **Merge PDF**
-   - Combine 2+ PDF files into one document with reordering and compression preset
+   - Combine 2+ PDFs without rasterizing pages
 
 5. **Compress Video (Offline MP4)**
    - Powered by **AndroidX Media3 Transformer** (H.264 / AAC)

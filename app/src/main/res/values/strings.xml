@@ -92,4 +92,11 @@
     <string name="video_480p">480p (Smallest)</string>
     <string name="video_compressing">Compressing video offline…</string>
     <string name="video_error">Could not compress this video on device.</string>
+    <string name="privacy_options">Privacy choices</string>
+    <string name="privacy_policy">Privacy policy</string>
+    <string name="result_not_smaller">The result is not smaller than the source.</string>
+    <string name="yandex_contextual">Allow non-personalised Yandex ads</string>
+    <string name="reward_unavailable">Ad unavailable. Try again later.</string>
+    <string name="adult_confirmation">I am 18 or older (enable advertising)</string>
+    <string name="saved_partial">Saved %1$d of %2$d files.</string>
 </resources>

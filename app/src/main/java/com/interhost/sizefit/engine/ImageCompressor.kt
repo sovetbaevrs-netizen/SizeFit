@@ -45,63 +45,35 @@ object ImageCompressor {
             }
         }
 
+        require(targetSizeBytes > 0)
         val safeTarget = targetSizeBytes.coerceAtLeast(10 * 1024L)
-        var bestBytes = encodeBitmap(bitmap, compressFormat, if (format == OutputImageFormat.PNG) 100 else 92)
-        var currentBitmap = bitmap
-
-        if (bestBytes.size > safeTarget) {
-            if (format == OutputImageFormat.PNG) {
-                // PNG ignores quality; downscale iteratively until it fits or hits min size.
-                var attempts = 0
-                while (bestBytes.size > safeTarget && attempts < 10) {
-                    val ratio = sqrt(safeTarget.toDouble() / bestBytes.size.toDouble())
-                        .coerceIn(0.45, 0.9)
-                    val newW = (currentBitmap.width * ratio).roundToInt().coerceAtLeast(200)
-                    val newH = (currentBitmap.height * ratio).roundToInt().coerceAtLeast(200)
-                    if (newW == currentBitmap.width && newH == currentBitmap.height) break
-                    val scaled = Bitmap.createScaledBitmap(currentBitmap, newW, newH, true)
-                    if (currentBitmap !== bitmap) currentBitmap.recycle()
-                    currentBitmap = scaled
-                    bestBytes = encodeBitmap(currentBitmap, compressFormat, 100)
-                    attempts++
-                }
-            } else {
-                // Lossy formats (JPEG / WebP): try binary search on quality first, then scale down.
-                var attempts = 0
-                while (bestBytes.size > safeTarget && attempts < 8) {
-                    val fitted = binarySearchQuality(currentBitmap, compressFormat, safeTarget)
-                    if (fitted != null) {
-                        bestBytes = fitted
-                        break
-                    }
-                    // Even at minimum acceptable quality it's still too big -> scale down
-                    val lowBytes = encodeBitmap(currentBitmap, compressFormat, 25)
-                    bestBytes = lowBytes
-                    if (lowBytes.size <= safeTarget) break
-
-                    val ratio = sqrt(safeTarget.toDouble() / lowBytes.size.toDouble())
-                        .coerceIn(0.5, 0.88)
-                    val newW = (currentBitmap.width * ratio).roundToInt().coerceAtLeast(240)
-                    val newH = (currentBitmap.height * ratio).roundToInt().coerceAtLeast(240)
-                    if (newW == currentBitmap.width && newH == currentBitmap.height) break
-                    val scaled = Bitmap.createScaledBitmap(currentBitmap, newW, newH, true)
-                    if (currentBitmap !== bitmap) currentBitmap.recycle()
-                    currentBitmap = scaled
-                    attempts++
-                }
+        var current = bitmap
+        var bestBytes: ByteArray
+        var finalWidth: Int
+        var finalHeight: Int
+        try {
+            while (true) {
+                bestBytes = if (format == OutputImageFormat.PNG)
+                    encodeBitmap(current, compressFormat, 100)
+                else binarySearchQuality(current, compressFormat, safeTarget)
+                    ?: encodeBitmap(current, compressFormat, 20)
+                if (bestBytes.size <= safeTarget) break
+                check(current.width > 1 || current.height > 1) { "Cannot reach requested size" }
+                val (w, h) = ScaleMath.next(current.width, current.height, bestBytes.size.toLong(), safeTarget)
+                val next = Bitmap.createScaledBitmap(current, w, h, true)
+                if (next !== current) current.recycle()
+                current = next
             }
+            finalWidth = current.width
+            finalHeight = current.height
+        } finally {
+            if (!current.isRecycled) current.recycle()
         }
-
-        val finalWidth = currentBitmap.width
-        val finalHeight = currentBitmap.height
-
-        if (currentBitmap !== bitmap) currentBitmap.recycle()
-        bitmap.recycle()
-
         val baseName = FileUtils.baseNameWithoutExtension(originalName)
         val outName = "${baseName}_sizefit.${format.extension}"
-        val outFile = File(FileUtils.getOutputCacheDir(context), "${System.currentTimeMillis()}_$outName")
-        FileOutputStream(outFile).use { it.write(bestBytes) }
+        val outFile = File.createTempFile("image_", ".${format.extension}", FileUtils.getOutputCacheDir(context))
+        try { FileOutputStream(outFile).use { it.write(bestBytes) } }
+        catch (e: Exception) { outFile.delete(); throw e }
 
         return ProcessedFileResult(
             outputFile = outFile,
@@ -144,7 +116,7 @@ object ImageCompressor {
         quality: Int
     ): ByteArray {
         val baos = ByteArrayOutputStream()
-        bitmap.compress(format, quality, baos)
+        check(bitmap.compress(format, quality, baos)) { "Image encoding failed" }
         return baos.toByteArray()
     }
 
@@ -169,9 +141,19 @@ object ImageCompressor {
             BitmapFactory.decodeStream(it, null, decodeOpts)
         } ?: return null
 
-        val rotation = readExifRotation(context, uri)
-        val rotated = if (rotation != 0) {
-            val matrix = Matrix().apply { postRotate(rotation.toFloat()) }
+        val orientation = readExifOrientation(context, uri)
+        val rotated = if (orientation in 2..8) {
+            val matrix = Matrix().apply {
+                when (orientation) {
+                    2 -> setScale(-1f, 1f)
+                    3 -> setRotate(180f)
+                    4 -> setScale(1f, -1f)
+                    5 -> { setRotate(90f); postScale(-1f, 1f) }
+                    6 -> setRotate(90f)
+                    7 -> { setRotate(-90f); postScale(-1f, 1f) }
+                    8 -> setRotate(-90f)
+                }
+            }
             Bitmap.createBitmap(rawBitmap, 0, 0, rawBitmap.width, rawBitmap.height, matrix, true)
                 .also { if (it !== rawBitmap) rawBitmap.recycle() }
         } else {
@@ -190,19 +172,10 @@ object ImageCompressor {
         }
     }
 
-    private fun readExifRotation(context: Context, uri: Uri): Int {
-        return try {
-            context.contentResolver.openInputStream(uri)?.use { input ->
-                val exif = ExifInterface(input)
-                when (exif.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
-                    ExifInterface.ORIENTATION_ROTATE_90 -> 90
-                    ExifInterface.ORIENTATION_ROTATE_180 -> 180
-                    ExifInterface.ORIENTATION_ROTATE_270 -> 270
-                    else -> 0
-                }
-            } ?: 0
-        } catch (_: Exception) {
-            0
-        }
-    }
+    private fun readExifOrientation(context: Context, uri: Uri): Int =
+        runCatching {
+            context.contentResolver.openInputStream(uri)?.use {
+                ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
+            } ?: ExifInterface.ORIENTATION_NORMAL
+        }.getOrDefault(ExifInterface.ORIENTATION_NORMAL)
 }

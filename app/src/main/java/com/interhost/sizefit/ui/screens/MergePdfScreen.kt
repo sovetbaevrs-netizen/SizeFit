@@ -67,6 +67,8 @@ import kotlinx.coroutines.withContext
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MergePdfScreen(
+    initialUris: List<android.net.Uri> = emptyList(),
+    onConsumeInitialUris: () -> Unit = {},
     onRecordHistory: suspend (RecentHistoryItem) -> Unit,
     onBack: () -> Unit
 ) {
@@ -82,6 +84,18 @@ fun MergePdfScreen(
     var result by remember { mutableStateOf<ProcessedFileResult?>(null) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
+    androidx.compose.runtime.LaunchedEffect(initialUris) {
+        if (initialUris.isNotEmpty()) {
+            try {
+                selectedPdfs = withContext(Dispatchers.IO) {
+                    initialUris.map { uri -> SelectedFile(uri, FileUtils.getDisplayName(context, uri),
+                        FileUtils.getFileSize(context, uri), PdfEngine.getPdfPageCount(context, uri)) }
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (_: Exception) { errorMessage = context.getString(R.string.error_generic) }
+            finally { onConsumeInitialUris() }
+        }
+    }
     val picker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenMultipleDocuments()
     ) { uris ->
@@ -104,12 +118,13 @@ fun MergePdfScreen(
         }
     }
 
+    androidx.activity.compose.BackHandler(enabled = isProcessing) {}
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.tool_merge_pdf_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = onBack, enabled = !isProcessing) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                             contentDescription = stringResource(R.string.btn_back)
@@ -129,6 +144,7 @@ fun MergePdfScreen(
         ) {
             OutlinedButton(
                 onClick = { picker.launch(arrayOf("application/pdf")) },
+                enabled = !isProcessing,
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp)
             ) {
@@ -326,7 +342,7 @@ fun MergePdfScreen(
                             if (activity != null) {
                                 AdManager.showInterstitialAfterTask(activity)
                             }
-                        } catch (_: Exception) {
+                        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) {
                             errorMessage = context.getString(R.string.error_generic)
                         } finally {
                             isProcessing = false

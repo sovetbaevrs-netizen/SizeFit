@@ -11,6 +11,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
@@ -58,7 +60,7 @@ class MainActivity : ComponentActivity() {
 
             CompositionLocalProvider(LocalContext provides localizedContext) {
                 SizeFitTheme {
-                    var currentScreen by remember { mutableStateOf(startScreen) }
+                    var currentScreen by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(startScreen) }
                     var pendingImages by remember { mutableStateOf(sharedImages) }
                     var pendingPdf by remember { mutableStateOf(sharedPdf) }
                     var batchUnlocked by remember { mutableStateOf(false) }
@@ -70,17 +72,24 @@ class MainActivity : ComponentActivity() {
                     val reviewPrompted by historyStore.reviewPrompted.collectAsState(initial = false)
                     val scope = rememberCoroutineScope()
 
-                    val adFreeActive = adFreeUntilMs > System.currentTimeMillis()
+                    var nowMs by remember { mutableStateOf(System.currentTimeMillis()) }
+                    LaunchedEffect(adFreeUntilMs) {
+                        nowMs = System.currentTimeMillis()
+                        if (adFreeUntilMs > nowMs) {
+                            kotlinx.coroutines.delay(adFreeUntilMs - nowMs)
+                            nowMs = System.currentTimeMillis()
+                        }
+                    }
+                    val adFreeActive = adFreeUntilMs > nowMs
                     LaunchedEffect(adFreeActive) {
                         AdManager.setAdFreeActive(adFreeActive)
                     }
 
-                    // Request App Open ad once on launch/resume when Interhost config & consent are ready
-                    LaunchedEffect(adFreeActive) {
-                        if (!adFreeActive) {
-                            kotlinx.coroutines.delay(2500L)
-                            AdManager.showAppOpen(this@MainActivity)
-                        }
+                    // Never show a delayed App Open unit after the interactive home screen appears.
+                    // The app-open placement remains supported by both adapters for a future bounded
+                    // splash integration; file processing and incoming shares are never blocked.
+                    LaunchedEffect(currentScreen) {
+                        Interhost.unbind("app_open")
                     }
 
                     // In-App Review prompt after 3 successful tasks (once)
@@ -99,6 +108,8 @@ class MainActivity : ComponentActivity() {
                         modifier = Modifier
                             .fillMaxSize()
                             .statusBarsPadding()
+                            .navigationBarsPadding()
+                            .imePadding()
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             when (currentScreen) {
@@ -143,6 +154,8 @@ class MainActivity : ComponentActivity() {
                                 )
 
                                 Screen.MERGE_PDF -> MergePdfScreen(
+                                    initialUris = pendingImages,
+                                    onConsumeInitialUris = { pendingImages = emptyList() },
                                     onRecordHistory = { historyStore.recordResult(it) },
                                     onBack = { currentScreen = Screen.HOME }
                                 )
@@ -181,7 +194,8 @@ class MainActivity : ComponentActivity() {
                 val uris = getParcelableUriList(intent, Intent.EXTRA_STREAM)
                 when {
                     uris.isNotEmpty() && type.startsWith("image/") -> Triple(Screen.COMPRESS_IMAGE, uris, null)
-                    uris.isNotEmpty() && type == "application/pdf" -> Triple(Screen.COMPRESS_PDF, emptyList(), uris.first())
+                    uris.size > 1 && type == "application/pdf" -> Triple(Screen.MERGE_PDF, uris, null)
+                    uris.size == 1 && type == "application/pdf" -> Triple(Screen.COMPRESS_PDF, emptyList(), uris.first())
                     else -> Triple(Screen.HOME, emptyList(), null)
                 }
             }

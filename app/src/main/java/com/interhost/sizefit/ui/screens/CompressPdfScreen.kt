@@ -114,12 +114,13 @@ fun CompressPdfScreen(
         }
     }
 
+    androidx.activity.compose.BackHandler(enabled = isProcessing) {}
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.tool_compress_pdf_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = onBack, enabled = !isProcessing) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                             contentDescription = stringResource(R.string.btn_back)
@@ -139,6 +140,7 @@ fun CompressPdfScreen(
         ) {
             OutlinedButton(
                 onClick = { picker.launch(arrayOf("application/pdf")) },
+                enabled = !isProcessing,
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp)
             ) {
@@ -272,7 +274,7 @@ fun CompressPdfScreen(
                             if (activity != null) {
                                 AdManager.showInterstitialAfterTask(activity)
                             }
-                        } catch (_: Exception) {
+                        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) {
                             errorMessage = context.getString(R.string.error_generic)
                         } finally {
                             isProcessing = false

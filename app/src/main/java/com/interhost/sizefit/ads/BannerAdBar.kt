@@ -45,17 +45,16 @@ fun BannerAdBar(
 
     LaunchedEffect(lifecycleOwner, placement, container) {
         // Retry until banner binds (handles async config fetch & UMP consent arrival)
-        repeat(20) {
-            if (container.childCount > 0) return@LaunchedEffect
+        while (true) {
             val diag = Interhost.diagnostics()
-            if (diag.startsWith("disabled")) return@LaunchedEffect
+            if (diag.startsWith("disabled")) { delay(1500L); continue }
             if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) &&
                 container.isAttachedToWindow &&
-                container.width > 0
+                container.width > 0 && container.childCount == 0
             ) {
                 Interhost.bindBanner(lifecycleOwner, container, placement)
             }
-            delay(1500L)
+            delay(if (diag.startsWith("ready")) 15_000L else 2_000L)
         }
     }
 
@@ -69,7 +68,7 @@ fun BannerAdBar(
         modifier = modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surface)
-            .navigationBarsPadding()
+
             .padding(top = 6.dp, bottom = 4.dp),
         contentAlignment = Alignment.Center
     ) {

@@ -26,9 +26,11 @@ object AdManager {
         activity: Activity,
         onRewardEarned: () -> Unit
     ) {
-        Interhost.showRewarded(activity, "rewarded") {
+        val started = Interhost.showRewarded(activity, "rewarded") {
             onRewardEarned()
         }
+        if (!started) android.widget.Toast.makeText(activity, com.interhost.sizefit.R.string.reward_unavailable,
+            android.widget.Toast.LENGTH_SHORT).show()
     }
 
     fun diagnostics(): String = Interhost.diagnostics()

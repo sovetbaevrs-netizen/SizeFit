@@ -2,295 +2,168 @@ package com.interhost.sizefit.engine
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.RectF
-import android.graphics.pdf.PdfDocument
-import android.graphics.pdf.PdfRenderer
 import android.net.Uri
-import android.os.ParcelFileDescriptor
 import com.interhost.sizefit.model.CompressionPreset
 import com.interhost.sizefit.model.PdfPageSize
 import com.interhost.sizefit.model.ProcessedFileResult
 import com.interhost.sizefit.model.SelectedFile
 import com.interhost.sizefit.util.FileUtils
-import java.io.ByteArrayOutputStream
+import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
+import com.tom_roush.pdfbox.io.MemoryUsageSetting
+import com.tom_roush.pdfbox.multipdf.PDFMergerUtility
+import com.tom_roush.pdfbox.pdmodel.PDDocument
+import com.tom_roush.pdfbox.pdmodel.PDPage
+import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
+import com.tom_roush.pdfbox.pdmodel.PDResources
+import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
+import com.tom_roush.pdfbox.pdmodel.graphics.image.JPEGFactory
+import com.tom_roush.pdfbox.pdmodel.graphics.image.PDImageXObject
+import com.tom_roush.pdfbox.pdmodel.graphics.form.PDFormXObject
 import java.io.File
-import java.io.FileOutputStream
+import java.util.Collections
+import java.util.IdentityHashMap
 import kotlin.math.min
 import kotlin.math.roundToInt
 
 object PdfEngine {
-
-    private const val A4_WIDTH_PT = 595
-    private const val A4_HEIGHT_PT = 842
-
-    /**
-     * Converts multiple selected images into a single compressed PDF file.
-     */
-    fun imagesToPdf(
-        context: Context,
-        files: List<SelectedFile>,
-        preset: CompressionPreset,
-        pageSize: PdfPageSize,
-        onProgress: (done: Int, total: Int) -> Unit = { _, _ -> }
-    ): ProcessedFileResult {
-        val pdfDocument = PdfDocument()
-        var totalInputBytes = 0L
-
+    private fun memory(context: Context) = MemoryUsageSetting.setupTempFileOnly().setTempDir(FileUtils.getOutputCacheDir(context))
+    private fun init(context: Context) = PDFBoxResourceLoader.init(context.applicationContext)
+    private fun input(context: Context, uri: Uri): File {
+        val f = File.createTempFile("pdf_input_", ".pdf", FileUtils.getOutputCacheDir(context))
         try {
-            files.forEachIndexed { index, selectedFile ->
-                totalInputBytes += selectedFile.sizeBytes
-                val decoded = ImageCompressor.decodeWithExifRotation(
-                    context,
-                    selectedFile.uri,
-                    maxDimension = preset.maxDimensionPx
-                ) ?: throw IllegalStateException("Cannot decode ${selectedFile.name}")
-
-                // Re-encode through JPEG to apply compression preset inside the PDF page
-                val jpegBytes = ByteArrayOutputStream().use { out ->
-                    decoded.compress(Bitmap.CompressFormat.JPEG, preset.jpegQuality, out)
-                    out.toByteArray()
-                }
-                decoded.recycle()
-
-                val compressedBitmap = BitmapFactory.decodeByteArray(jpegBytes, 0, jpegBytes.size)
-
-                val pageWidth: Int
-                val pageHeight: Int
-                val drawRect: RectF
-
-                if (pageSize == PdfPageSize.A4) {
-                    val isLandscape = compressedBitmap.width > compressedBitmap.height
-                    pageWidth = if (isLandscape) A4_HEIGHT_PT else A4_WIDTH_PT
-                    pageHeight = if (isLandscape) A4_WIDTH_PT else A4_HEIGHT_PT
-                    val margin = 16f
-                    val availW = pageWidth - margin * 2
-                    val availH = pageHeight - margin * 2
-                    val scale = min(availW / compressedBitmap.width, availH / compressedBitmap.height)
-                    val dstW = compressedBitmap.width * scale
-                    val dstH = compressedBitmap.height * scale
-                    val left = (pageWidth - dstW) / 2f
-                    val top = (pageHeight - dstH) / 2f
-                    drawRect = RectF(left, top, left + dstW, top + dstH)
-                } else {
-                    pageWidth = compressedBitmap.width.coerceAtLeast(1)
-                    pageHeight = compressedBitmap.height.coerceAtLeast(1)
-                    drawRect = RectF(0f, 0f, pageWidth.toFloat(), pageHeight.toFloat())
-                }
-
-                val pageInfo = PdfDocument.PageInfo.Builder(pageWidth, pageHeight, index + 1).create()
-                val page = pdfDocument.startPage(pageInfo)
-                val canvas: Canvas = page.canvas
-                canvas.drawColor(Color.WHITE)
-                canvas.drawBitmap(compressedBitmap, null, drawRect, null)
-                pdfDocument.finishPage(page)
-                compressedBitmap.recycle()
-
-                onProgress(index + 1, files.size)
+            requireNotNull(context.contentResolver.openInputStream(uri)).use { src ->
+                f.outputStream().use { src.copyTo(it) }
             }
+            return f
+        } catch (e: Exception) { f.delete(); throw e }
+    }
+    private fun output(context: Context) = File.createTempFile("pdf_output_", ".pdf", FileUtils.getOutputCacheDir(context))
+    private fun result(f: File, name: String, sourceBytes: Long, pages: Int) =
+        ProcessedFileResult(f, name, "application/pdf", sourceBytes.takeIf { it > 0 } ?: f.length(), f.length(), false, pageCount = pages)
 
-            val outName = "SizeFit_${System.currentTimeMillis()}.pdf"
-            val outFile = File(FileUtils.getOutputCacheDir(context), outName)
-            FileOutputStream(outFile).use { pdfDocument.writeTo(it) }
-
-            return ProcessedFileResult(
-                outputFile = outFile,
-                displayName = outName,
-                mimeType = "application/pdf",
-                originalSizeBytes = if (totalInputBytes > 0) totalInputBytes else outFile.length(),
-                compressedSizeBytes = outFile.length(),
-                isImage = false,
-                pageCount = files.size
-            )
-        } finally {
-            pdfDocument.close()
-        }
+    fun imagesToPdf(context: Context, files: List<SelectedFile>, preset: CompressionPreset, pageSize: PdfPageSize,
+                    onProgress: (Int, Int) -> Unit = { _, _ -> }): ProcessedFileResult {
+        require(files.isNotEmpty())
+        init(context)
+        val f = output(context)
+        try {
+            PDDocument(memory(context)).use { doc ->
+                files.forEachIndexed { i, selected ->
+                    val decoded = requireNotNull(ImageCompressor.decodeWithExifRotation(context, selected.uri, preset.maxDimensionPx))
+                    val bitmap = if (decoded.hasAlpha()) {
+                        Bitmap.createBitmap(decoded.width, decoded.height, Bitmap.Config.ARGB_8888).also {
+                            Canvas(it).apply { drawColor(Color.WHITE); drawBitmap(decoded, 0f, 0f, null) }
+                            decoded.recycle()
+                        }
+                    } else decoded
+                    try {
+                        val img = JPEGFactory.createFromImage(doc, bitmap, preset.jpegQuality / 100f)
+                        val portrait = bitmap.height >= bitmap.width
+                        val rect = if (pageSize == PdfPageSize.A4) {
+                            if (portrait) PDRectangle.A4 else PDRectangle(PDRectangle.A4.height, PDRectangle.A4.width)
+                        } else PDRectangle(bitmap.width.toFloat(), bitmap.height.toFloat())
+                        val margin = if (pageSize == PdfPageSize.A4) 16f else 0f
+                        val scale = min((rect.width - 2 * margin) / bitmap.width, (rect.height - 2 * margin) / bitmap.height)
+                        val w = bitmap.width * scale
+                        val h = bitmap.height * scale
+                        val page = PDPage(rect)
+                        doc.addPage(page)
+                        PDPageContentStream(doc, page).use { cs ->
+                            cs.drawImage(img, (rect.width - w) / 2, (rect.height - h) / 2, w, h)
+                        }
+                    } finally { bitmap.recycle() }
+                    onProgress(i + 1, files.size)
+                }
+                doc.save(f)
+            }
+            return result(f, "SizeFit_${System.currentTimeMillis()}.pdf", files.sumOf { it.sizeBytes }, files.size)
+        } catch (e: Exception) { f.delete(); throw e }
     }
 
-    /**
-     * Reads page count for a PDF Uri.
-     */
     fun getPdfPageCount(context: Context, uri: Uri): Int {
+        init(context)
+        val f = runCatching { input(context, uri) }.getOrNull() ?: return 0
         return try {
-            context.contentResolver.openFileDescriptor(uri, "r")?.use { pfd ->
-                PdfRenderer(pfd).use { it.pageCount }
-            } ?: 0
-        } catch (_: Exception) {
-            0
-        }
+            PDDocument.load(f, memory(context)).use { it.numberOfPages }
+        } catch (_: Exception) { 0 } finally { f.delete() }
     }
 
-    /**
-     * Compresses an existing PDF by rasterizing pages at reduced DPI and re-encoding as JPEG.
-     */
-    fun compressPdf(
-        context: Context,
-        uri: Uri,
-        originalName: String,
-        originalSizeBytes: Long,
-        preset: CompressionPreset,
-        onProgress: (done: Int, total: Int) -> Unit = { _, _ -> }
-    ): ProcessedFileResult {
-        val tempInput = File(FileUtils.getOutputCacheDir(context), "tmp_in_${System.currentTimeMillis()}.pdf")
-        context.contentResolver.openInputStream(uri)?.use { input ->
-            FileOutputStream(tempInput).use { out -> input.copyTo(out) }
-        } ?: throw IllegalStateException("Cannot read PDF")
-
-        val pfd = ParcelFileDescriptor.open(tempInput, ParcelFileDescriptor.MODE_READ_ONLY)
-        val renderer = PdfRenderer(pfd)
-        val pdfDocument = PdfDocument()
-
-        try {
-            val pageCount = renderer.pageCount
-            for (i in 0 until pageCount) {
-                val page = renderer.openPage(i)
-                val targetScale = when (preset) {
-                    CompressionPreset.SMALL -> 1.15f
-                    CompressionPreset.MEDIUM -> 1.5f
-                    CompressionPreset.HIGH -> 2.0f
+    // Preserve original page objects, text, fonts, links and forms. Only replace safe
+    // opaque image XObjects when a newly encoded image is actually smaller.
+    private fun compressImages(doc: PDDocument, resources: PDResources?, preset: CompressionPreset,
+                               seen: MutableSet<Any>) {
+        if (resources == null || !seen.add(resources.cosObject)) return
+        for (name in resources.xObjectNames.toList()) {
+            val x = resources.getXObject(name)
+            when (x) {
+                is PDFormXObject -> compressImages(doc, x.resources, preset, seen)
+                is PDImageXObject -> {
+                    // Keep masks, indexed/CMYK and unusual colour spaces untouched.
+                    if (x.isStencil || x.mask != null || x.softMask != null ||
+                        x.colorKeyMask != null || x.colorSpace?.name !in setOf("DeviceRGB", "DeviceGray")) continue
+                    if (x.width.toLong() * x.height > 16000000L) continue
+                    val bmp = x.image ?: continue
+                    try {
+                        val scale = min(1f, preset.maxDimensionPx.toFloat() / maxOf(bmp.width, bmp.height))
+                        val scaled = if (scale < 1f) Bitmap.createScaledBitmap(bmp,
+                            (bmp.width * scale).roundToInt().coerceAtLeast(1),
+                            (bmp.height * scale).roundToInt().coerceAtLeast(1), true) else bmp
+                        try {
+                            val replacement = JPEGFactory.createFromImage(doc, scaled, preset.jpegQuality / 100f)
+                            if (replacement.stream.length < x.stream.length) resources.put(name, replacement)
+                        } finally { if (scaled !== bmp) scaled.recycle() }
+                    } finally { bmp.recycle() }
                 }
-                val renderW = (page.width * targetScale).roundToInt().coerceIn(300, preset.maxDimensionPx)
-                val renderH = (page.height * targetScale).roundToInt().coerceIn(300, preset.maxDimensionPx)
-
-                val renderBitmap = Bitmap.createBitmap(renderW, renderH, Bitmap.Config.ARGB_8888)
-                val bgCanvas = Canvas(renderBitmap)
-                bgCanvas.drawColor(Color.WHITE)
-                page.render(renderBitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_PRINT)
-                val origPageW = page.width
-                val origPageH = page.height
-                page.close()
-
-                val jpegBytes = ByteArrayOutputStream().use { out ->
-                    renderBitmap.compress(Bitmap.CompressFormat.JPEG, preset.jpegQuality, out)
-                    out.toByteArray()
-                }
-                renderBitmap.recycle()
-
-                val jpegBitmap = BitmapFactory.decodeByteArray(jpegBytes, 0, jpegBytes.size)
-                val pageInfo = PdfDocument.PageInfo.Builder(origPageW, origPageH, i + 1).create()
-                val outPage = pdfDocument.startPage(pageInfo)
-                outPage.canvas.drawColor(Color.WHITE)
-                outPage.canvas.drawBitmap(
-                    jpegBitmap,
-                    null,
-                    RectF(0f, 0f, origPageW.toFloat(), origPageH.toFloat()),
-                    null
-                )
-                pdfDocument.finishPage(outPage)
-                jpegBitmap.recycle()
-
-                onProgress(i + 1, pageCount)
             }
-
-            val base = FileUtils.baseNameWithoutExtension(originalName)
-            val outName = "${base}_compressed.pdf"
-            val outFile = File(FileUtils.getOutputCacheDir(context), "${System.currentTimeMillis()}_$outName")
-            FileOutputStream(outFile).use { pdfDocument.writeTo(it) }
-
-            return ProcessedFileResult(
-                outputFile = outFile,
-                displayName = outName,
-                mimeType = "application/pdf",
-                originalSizeBytes = if (originalSizeBytes > 0) originalSizeBytes else tempInput.length(),
-                compressedSizeBytes = outFile.length(),
-                isImage = false,
-                pageCount = renderer.pageCount
-            )
-        } finally {
-            pdfDocument.close()
-            renderer.close()
-            pfd.close()
-            tempInput.delete()
         }
     }
 
-    /**
-     * Merges multiple PDF files into a single PDF document offline.
-     */
-    fun mergePdfs(
-        context: Context,
-        files: List<SelectedFile>,
-        preset: CompressionPreset,
-        onProgress: (done: Int, total: Int) -> Unit = { _, _ -> }
-    ): ProcessedFileResult {
-        val outDoc = PdfDocument()
-        val tempFiles = mutableListOf<File>()
-        var totalInputBytes = 0L
-        var outPageNumber = 1
-
+    fun compressPdf(context: Context, uri: Uri, originalName: String, originalSizeBytes: Long,
+                    preset: CompressionPreset, onProgress: (Int, Int) -> Unit = { _, _ -> }): ProcessedFileResult {
+        init(context)
+        val source = input(context, uri)
+        val f = output(context)
         try {
-            files.forEachIndexed { fileIdx, selectedFile ->
-                totalInputBytes += selectedFile.sizeBytes
-                val tempIn = File(
-                    FileUtils.getOutputCacheDir(context),
-                    "tmp_merge_${fileIdx}_${System.currentTimeMillis()}.pdf"
-                )
-                tempFiles.add(tempIn)
-                context.contentResolver.openInputStream(selectedFile.uri)?.use { input ->
-                    FileOutputStream(tempIn).use { out -> input.copyTo(out) }
-                } ?: throw IllegalStateException("Cannot read ${selectedFile.name}")
-
-                ParcelFileDescriptor.open(tempIn, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
-                    PdfRenderer(pfd).use { renderer ->
-                        val targetScale = when (preset) {
-                            CompressionPreset.SMALL -> 1.15f
-                            CompressionPreset.MEDIUM -> 1.5f
-                            CompressionPreset.HIGH -> 2.0f
-                        }
-                        for (p in 0 until renderer.pageCount) {
-                            val page = renderer.openPage(p)
-                            val origW = page.width
-                            val origH = page.height
-                            val renderW = (origW * targetScale).roundToInt().coerceIn(300, preset.maxDimensionPx)
-                            val renderH = (origH * targetScale).roundToInt().coerceIn(300, preset.maxDimensionPx)
-
-                            val bmp = Bitmap.createBitmap(renderW, renderH, Bitmap.Config.ARGB_8888)
-                            Canvas(bmp).drawColor(Color.WHITE)
-                            page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_PRINT)
-                            page.close()
-
-                            val jpegBytes = ByteArrayOutputStream().use { out ->
-                                bmp.compress(Bitmap.CompressFormat.JPEG, preset.jpegQuality, out)
-                                out.toByteArray()
-                            }
-                            bmp.recycle()
-
-                            val pageBmp = BitmapFactory.decodeByteArray(jpegBytes, 0, jpegBytes.size)
-                            val info = PdfDocument.PageInfo.Builder(origW, origH, outPageNumber++).create()
-                            val outPage = outDoc.startPage(info)
-                            outPage.canvas.drawColor(Color.WHITE)
-                            outPage.canvas.drawBitmap(
-                                pageBmp,
-                                null,
-                                RectF(0f, 0f, origW.toFloat(), origH.toFloat()),
-                                null
-                            )
-                            outDoc.finishPage(outPage)
-                            pageBmp.recycle()
-                        }
+            var count = 0
+            PDDocument.load(source, memory(context)).use { doc ->
+                count = doc.numberOfPages
+                require(count > 0)
+                if (doc.signatureDictionaries.isNotEmpty() || doc.isEncrypted) {
+                    source.copyTo(f, overwrite = true)
+                } else {
+                    val seen = Collections.newSetFromMap(IdentityHashMap<Any, Boolean>())
+                    doc.pages.forEachIndexed { i, page ->
+                        compressImages(doc, page.resources, preset, seen)
+                        onProgress(i + 1, count)
                     }
+                    doc.save(f)
+                    if (f.length() >= source.length()) source.copyTo(f, overwrite = true)
                 }
-                onProgress(fileIdx + 1, files.size)
             }
+            return result(f, "${FileUtils.baseNameWithoutExtension(originalName)}_compressed.pdf", source.length(), count)
+        } catch (e: Exception) { f.delete(); throw e } finally { source.delete() }
+    }
 
-            val outName = "SizeFit_merged_${System.currentTimeMillis()}.pdf"
-            val outFile = File(FileUtils.getOutputCacheDir(context), outName)
-            FileOutputStream(outFile).use { outDoc.writeTo(it) }
-
-            return ProcessedFileResult(
-                outputFile = outFile,
-                displayName = outName,
-                mimeType = "application/pdf",
-                originalSizeBytes = if (totalInputBytes > 0) totalInputBytes else outFile.length(),
-                compressedSizeBytes = outFile.length(),
-                isImage = false,
-                pageCount = outPageNumber - 1
-            )
-        } finally {
-            outDoc.close()
-            tempFiles.forEach { it.delete() }
-        }
+    fun mergePdfs(context: Context, files: List<SelectedFile>, preset: CompressionPreset,
+                  onProgress: (Int, Int) -> Unit = { _, _ -> }): ProcessedFileResult {
+        init(context)
+        require(files.size >= 2)
+        val f = output(context)
+        val sources = mutableListOf<File>()
+        try {
+            val merger = PDFMergerUtility()
+            files.forEachIndexed { i, selected ->
+                val src = input(context, selected.uri)
+                sources.add(src)
+                merger.addSource(src)
+                onProgress(i + 1, files.size)
+            }
+            merger.destinationFileName = f.absolutePath
+            merger.mergeDocuments(memory(context))
+            val count = PDDocument.load(f, memory(context)).use { it.numberOfPages }
+            return result(f, "SizeFit_merged_${System.currentTimeMillis()}.pdf", sources.sumOf { it.length() }, count)
+        } catch (e: Exception) { f.delete(); throw e } finally { sources.forEach { it.delete() } }
     }
 }

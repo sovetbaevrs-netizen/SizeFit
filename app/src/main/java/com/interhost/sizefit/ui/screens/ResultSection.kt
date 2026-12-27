@@ -66,6 +66,13 @@ fun ResultSection(
     modifier: Modifier = Modifier
 ) {
     if (results.isEmpty()) return
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val savePermission = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) onSaveAll()
+        else android.widget.Toast.makeText(context, context.getString(R.string.save_failed), android.widget.Toast.LENGTH_SHORT).show()
+    }
 
     val totalOriginal = results.sumOf { it.originalSizeBytes }
     val totalCompressed = results.sumOf { it.compressedSizeBytes }
@@ -120,6 +127,9 @@ fun ResultSection(
                 color = MaterialTheme.colorScheme.primary
             )
 
+            if (totalCompressed >= totalOriginal && totalOriginal > 0L) {
+                Text(stringResource(R.string.result_not_smaller), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             // Interactive Before / After slider for the first compressed image
             val previewItem = results.firstOrNull { it.isImage && it.sourceUri != null }
             if (previewItem != null) {
@@ -160,7 +170,13 @@ fun ResultSection(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Button(
-                    onClick = onSaveAll,
+                    onClick = {
+                        if (android.os.Build.VERSION.SDK_INT <= 28 &&
+                            androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                            != android.content.pm.PackageManager.PERMISSION_GRANTED)
+                            savePermission.launch(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                        else onSaveAll()
+                    },
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(14.dp)
                 ) {
@@ -190,10 +206,20 @@ private fun BeforeAfterPreview(item: ProcessedFileResult) {
     var split by remember { mutableFloatStateOf(0.5f) }
 
     LaunchedEffect(item.outputFile, item.sourceUri) {
-        withContext(Dispatchers.IO) {
-            beforeBmp = item.sourceUri?.let { ImageCompressor.decodeWithExifRotation(context, it, 900) }
-            afterBmp = BitmapFactory.decodeFile(item.outputFile.absolutePath)
+        val pair = withContext(Dispatchers.IO) {
+            runCatching {
+                val before = item.sourceUri?.let { ImageCompressor.decodeWithExifRotation(context, it, 900) }
+                val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeFile(item.outputFile.absolutePath, opts)
+                var sample = 1
+                while (maxOf(opts.outWidth, opts.outHeight) / sample > 1100) sample *= 2
+                val after = BitmapFactory.decodeFile(item.outputFile.absolutePath,
+                    BitmapFactory.Options().apply { inSampleSize = sample })
+                before to after
+            }.getOrNull()
         }
+        beforeBmp = pair?.first
+        afterBmp = pair?.second
     }
 
     val before = beforeBmp

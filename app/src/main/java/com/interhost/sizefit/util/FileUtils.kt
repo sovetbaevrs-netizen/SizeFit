@@ -22,34 +22,22 @@ object FileUtils {
     }
 
     fun getDisplayName(context: Context, uri: Uri): String {
-        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
-            ?.use { cursor ->
-                if (cursor.moveToFirst()) {
-                    val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                    if (idx >= 0) {
-                        val name = cursor.getString(idx)
-                        if (!name.isNullOrBlank()) return name
-                    }
-                }
-            }
-        return uri.lastPathSegment?.substringAfterLast('/') ?: "file_${System.currentTimeMillis()}"
+        return runCatching {
+            context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+        }.getOrNull()?.takeIf { it.isNotBlank() }?.take(255)
+            ?: uri.lastPathSegment?.substringAfterLast('/')?.take(255)
+            ?: "file_${System.currentTimeMillis()}"
     }
 
     fun getFileSize(context: Context, uri: Uri): Long {
-        context.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)
-            ?.use { cursor ->
-                if (cursor.moveToFirst()) {
-                    val idx = cursor.getColumnIndex(OpenableColumns.SIZE)
-                    if (idx >= 0 && !cursor.isNull(idx)) {
-                        return cursor.getLong(idx)
-                    }
-                }
-            }
-        return try {
+        val size = runCatching {
+            context.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)
+                ?.use { cursor -> if (cursor.moveToFirst() && !cursor.isNull(0)) cursor.getLong(0) else null }
+        }.getOrNull()
+        return if (size != null && size >= 0) size else runCatching {
             context.contentResolver.openAssetFileDescriptor(uri, "r")?.use { it.length } ?: 0L
-        } catch (_: Exception) {
-            0L
-        }
+        }.getOrDefault(0L).coerceAtLeast(0L)
     }
 
     fun formatBytes(bytes: Long): String {
@@ -62,7 +50,8 @@ object FileUtils {
 
     fun baseNameWithoutExtension(fileName: String): String {
         val dot = fileName.lastIndexOf('.')
-        return if (dot > 0) fileName.substring(0, dot) else fileName
+        val base = if (dot > 0) fileName.substring(0, dot) else fileName
+        return base.replace(Regex("[^\\p{L}\\p{N}._ -]"), "_").trim('.', ' ').take(90).ifBlank { "file" }
     }
 
     fun saveToDevice(context: Context, result: ProcessedFileResult): String? {
@@ -70,7 +59,7 @@ object FileUtils {
             val folderName = when {
                 result.isImage -> "Pictures/SizeFit"
                 result.isVideo -> "Movies/SizeFit"
-                else -> "Documents/SizeFit"
+                else -> "Download/SizeFit"
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 val values = ContentValues().apply {
@@ -79,7 +68,7 @@ object FileUtils {
                     val relPath = when {
                         result.isImage -> "${Environment.DIRECTORY_PICTURES}/SizeFit"
                         result.isVideo -> "${Environment.DIRECTORY_MOVIES}/SizeFit"
-                        else -> "${Environment.DIRECTORY_DOCUMENTS}/SizeFit"
+                        else -> "${Environment.DIRECTORY_DOWNLOADS}/SizeFit"
                     }
                     put(MediaStore.MediaColumns.RELATIVE_PATH, relPath)
                     put(MediaStore.MediaColumns.IS_PENDING, 1)
@@ -87,31 +76,37 @@ object FileUtils {
                 val collection = when {
                     result.isImage -> MediaStore.Images.Media.EXTERNAL_CONTENT_URI
                     result.isVideo -> MediaStore.Video.Media.EXTERNAL_CONTENT_URI
-                    else -> MediaStore.Files.getContentUri("external")
+                    else -> MediaStore.Downloads.EXTERNAL_CONTENT_URI
                 }
                 val uri = context.contentResolver.insert(collection, values) ?: return null
-                context.contentResolver.openOutputStream(uri)?.use { out ->
-                    FileInputStream(result.outputFile).use { input ->
-                        input.copyTo(out)
+                try {
+                    requireNotNull(context.contentResolver.openOutputStream(uri)).use { out ->
+                        FileInputStream(result.outputFile).use { input -> input.copyTo(out) }
                     }
-                } ?: return null
-                values.clear()
-                values.put(MediaStore.MediaColumns.IS_PENDING, 0)
-                context.contentResolver.update(uri, values, null, null)
-                folderName
+                    values.clear()
+                    values.put(MediaStore.MediaColumns.IS_PENDING, 0)
+                    check(context.contentResolver.update(uri, values, null, null) > 0)
+                    folderName
+                } catch (e: Exception) {
+                    runCatching { context.contentResolver.delete(uri, null, null) }
+                    throw e
+                }
             } else {
                 val baseDir = when {
                     result.isImage -> Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES)
                     result.isVideo -> Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES)
-                    else -> Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS)
+                    else -> Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
                 }
                 val targetDir = File(baseDir, "SizeFit").apply { mkdirs() }
-                val dest = File(targetDir, result.displayName)
+                val dest = File(targetDir, result.displayName).let {
+                    if (it.exists()) File(targetDir, "${System.currentTimeMillis()}_${result.displayName}") else it
+                }
                 FileInputStream(result.outputFile).use { input ->
                     FileOutputStream(dest).use { out ->
                         input.copyTo(out)
                     }
                 }
+                android.media.MediaScannerConnection.scanFile(context, arrayOf(dest.absolutePath), arrayOf(result.mimeType), null)
                 folderName
             }
         } catch (_: Exception) {
@@ -132,13 +127,18 @@ object FileUtils {
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
         } else {
-            val commonMime = if (results.all { it.isImage }) "image/*" else "*/*"
+            val commonMime = if (results.all { it.isImage }) "image/*" else if (results.all { it.mimeType == results.first().mimeType }) results.first().mimeType else "*/*"
             Intent(Intent.ACTION_SEND_MULTIPLE).apply {
                 type = commonMime
                 putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
         }
-        context.startActivity(Intent.createChooser(intent, chooserTitle))
+        val clip = android.content.ClipData.newUri(context.contentResolver, "SizeFit", uris.first())
+        uris.drop(1).forEach { clip.addItem(android.content.ClipData.Item(it)) }
+        intent.clipData = clip
+        val chooser = Intent.createChooser(intent, chooserTitle)
+        if (context !is android.app.Activity) chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        context.startActivity(chooser)
     }
 }

@@ -125,14 +125,15 @@ fun CompressImageScreen(
         }
     }
 
-    val needsUnlock = !batchUnlocked && selectedFiles.size > AdConfig.FREE_BATCH_LIMIT
+    val needsUnlock = false
 
+    androidx.activity.compose.BackHandler(enabled = isProcessing) {}
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.tool_compress_image_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = onBack, enabled = !isProcessing) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                             contentDescription = stringResource(R.string.btn_back)
@@ -152,6 +153,7 @@ fun CompressImageScreen(
         ) {
             OutlinedButton(
                 onClick = { picker.launch(arrayOf("image/*")) },
+                enabled = !isProcessing,
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp)
             ) {
@@ -370,7 +372,7 @@ fun CompressImageScreen(
 
             Button(
                 onClick = {
-                    val targetKb = targetKbText.toLongOrNull()?.coerceAtLeast(10L) ?: 500L
+                    val targetKb = targetKbText.toLongOrNull()?.coerceIn(10L, 102400L) ?: 500L
                     val targetBytes = targetKb * 1024L
                     isProcessing = true
                     errorMessage = null
@@ -407,7 +409,7 @@ fun CompressImageScreen(
                             if (activity != null) {
                                 AdManager.showInterstitialAfterTask(activity)
                             }
-                        } catch (_: Exception) {
+                        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) {
                             errorMessage = context.getString(R.string.error_generic)
                         } finally {
                             isProcessing = false
@@ -431,11 +433,13 @@ fun CompressImageScreen(
                 results = results,
                 onSaveAll = {
                     scope.launch {
-                        val folder = withContext(Dispatchers.IO) {
-                            results.mapNotNull { FileUtils.saveToDevice(context, it) }.firstOrNull()
+                        val saved = withContext(Dispatchers.IO) {
+                            results.mapNotNull { FileUtils.saveToDevice(context, it) }
                         }
-                        val msg = if (folder != null) {
-                            context.getString(R.string.saved_to_gallery, folder)
+                        val msg = if (saved.size == results.size && saved.isNotEmpty()) {
+                            context.getString(R.string.saved_to_gallery, saved.first())
+                        } else if (saved.isNotEmpty()) {
+                            context.getString(R.string.saved_partial, saved.size, results.size)
                         } else {
                             context.getString(R.string.save_failed)
                         }

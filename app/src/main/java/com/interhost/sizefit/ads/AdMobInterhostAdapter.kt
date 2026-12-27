@@ -79,7 +79,7 @@ class AdMobInterhostAdapter : Adapter {
                 else -> ""
             }
         }
-        return request.unit
+        return if (com.interhost.sizefit.BuildConfig.HAS_REAL_ADMOB) request.unit else ""
     }
 
     private fun loadBanner(request: Request, unitId: String): () -> Unit {

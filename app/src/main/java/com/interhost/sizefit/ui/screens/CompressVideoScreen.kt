@@ -90,12 +90,13 @@ fun CompressVideoScreen(
         }
     }
 
+    androidx.activity.compose.BackHandler(enabled = isProcessing) {}
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.tool_compress_video_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = onBack, enabled = !isProcessing) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                             contentDescription = stringResource(R.string.btn_back)
@@ -115,6 +116,7 @@ fun CompressVideoScreen(
         ) {
             OutlinedButton(
                 onClick = { picker.launch(arrayOf("video/*")) },
+                enabled = !isProcessing,
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp)
             ) {
@@ -230,7 +232,7 @@ fun CompressVideoScreen(
                             if (activity != null) {
                                 AdManager.showInterstitialAfterTask(activity)
                             }
-                        } catch (_: Exception) {
+                        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) {
                             errorMessage = context.getString(R.string.video_error)
                         } finally {
                             isProcessing = false

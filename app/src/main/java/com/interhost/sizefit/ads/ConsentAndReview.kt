@@ -11,6 +11,36 @@ import kz.interhost.ads.core.Privacy
 import java.util.Locale
 
 object ConsentAndReview : Privacy {
+    private var initialized = false
+    private var starting = false
+    private val pending = mutableListOf<(Boolean) -> Unit>()
+
+    private fun report(activity: Activity, allowed: Boolean, onChange: (Boolean) -> Unit) {
+        if (!allowed) { onChange(false); return }
+        if (initialized) { onChange(true); return }
+        pending.add(onChange)
+        if (starting) return
+        starting = true
+        Thread {
+            try {
+                com.google.android.gms.ads.MobileAds.initialize(activity.applicationContext) {
+                    activity.runOnUiThread {
+                        initialized = true
+                        val callbacks = pending.toList()
+                        pending.clear()
+                        callbacks.forEach { it(true) }
+                    }
+                }
+            } catch (_: Exception) {
+                activity.runOnUiThread {
+                    starting = false
+                    val callbacks = pending.toList()
+                    pending.clear()
+                    callbacks.forEach { it(false) }
+                }
+            }
+        }.start()
+    }
 
     override fun request(activity: Activity, onChange: (Boolean) -> Unit) {
         val consentInfo = UserMessagingPlatform.getConsentInformation(activity)
@@ -23,11 +53,11 @@ object ConsentAndReview : Privacy {
             params,
             {
                 UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity) {
-                    onChange(consentInfo.canRequestAds())
+                    report(activity, consentInfo.canRequestAds(), onChange)
                 }
             },
             {
-                onChange(consentInfo.canRequestAds())
+                report(activity, consentInfo.canRequestAds(), onChange)
             }
         )
     }
@@ -35,7 +65,7 @@ object ConsentAndReview : Privacy {
     override fun options(activity: Activity, onChange: (Boolean) -> Unit) {
         UserMessagingPlatform.showPrivacyOptionsForm(activity) {
             val consentInfo = UserMessagingPlatform.getConsentInformation(activity)
-            onChange(consentInfo.canRequestAds())
+            report(activity, consentInfo.canRequestAds(), onChange)
         }
     }
 
@@ -60,7 +90,11 @@ object ConsentAndReview : Privacy {
         Locale.setDefault(locale)
         val config = Configuration(base.resources.configuration)
         config.setLocale(locale)
-        return base.createConfigurationContext(config)
+        val localized = base.createConfigurationContext(config)
+        return object : ContextWrapper(base) {
+            override fun getResources() = localized.resources
+            override fun getAssets() = localized.assets
+        }
     }
 }
 

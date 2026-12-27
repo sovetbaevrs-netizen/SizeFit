@@ -92,4 +92,11 @@
     <string name="video_480p">480p (Минимальный)</string>
     <string name="video_compressing">Сжатие видео офлайн…</string>
     <string name="video_error">Не удалось сжать это видео на устройстве.</string>
+    <string name="privacy_options">Настройки конфиденциальности</string>
+    <string name="privacy_policy">Политика конфиденциальности</string>
+    <string name="result_not_smaller">Результат не меньше исходного файла.</string>
+    <string name="yandex_contextual">Разрешить неперсонализированную рекламу Яндекса</string>
+    <string name="reward_unavailable">Реклама недоступна. Попробуйте позже.</string>
+    <string name="adult_confirmation">Мне 18 лет или больше (включить рекламу)</string>
+    <string name="saved_partial">Сохранено %1$d из %2$d файлов.</string>
 </resources>
