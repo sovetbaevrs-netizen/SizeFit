@@ -1,4 +1,4 @@
-package com.sizefit.app.ads
+package com.interhost.sizefit.ads
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box

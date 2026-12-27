@@ -1,4 +1,4 @@
-package com.sizefit.app.ui.screens
+package com.interhost.sizefit.ui.screens
 
 import android.app.Activity
 import android.widget.Toast
@@ -58,13 +58,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.sizefit.app.R
-import com.sizefit.app.ads.AdManager
-import com.sizefit.app.ads.findActivity
-import com.sizefit.app.model.AppLanguage
-import com.sizefit.app.model.RecentHistoryItem
-import com.sizefit.app.model.Screen
-import com.sizefit.app.util.FileUtils
+import com.interhost.sizefit.R
+import com.interhost.sizefit.ads.AdManager
+import com.interhost.sizefit.ads.findActivity
+import com.interhost.sizefit.model.AppLanguage
+import com.interhost.sizefit.model.RecentHistoryItem
+import com.interhost.sizefit.model.Screen
+import com.interhost.sizefit.util.FileUtils
 
 @Composable
 fun HomeScreen(

@@ -1,4 +1,4 @@
-package com.sizefit.app.ads
+package com.interhost.sizefit.ads
 
 /**
  * Official Google AdMob TEST unit IDs.

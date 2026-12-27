@@ -1,4 +1,4 @@
-package com.sizefit.app.ui.screens
+package com.interhost.sizefit.ui.screens
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -49,12 +49,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.sizefit.app.R
-import com.sizefit.app.engine.ImageCompressor
-import com.sizefit.app.model.ProcessedFileResult
-import com.sizefit.app.ui.theme.SuccessBg
-import com.sizefit.app.ui.theme.SuccessGreen
-import com.sizefit.app.util.FileUtils
+import com.interhost.sizefit.R
+import com.interhost.sizefit.engine.ImageCompressor
+import com.interhost.sizefit.model.ProcessedFileResult
+import com.interhost.sizefit.ui.theme.SuccessBg
+import com.interhost.sizefit.ui.theme.SuccessGreen
+import com.interhost.sizefit.util.FileUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 

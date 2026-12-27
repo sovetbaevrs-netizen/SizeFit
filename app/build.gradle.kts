@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "com.sizefit.app"
+    namespace = "com.interhost.sizefit"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.sizefit.app"
+        applicationId = "com.interhost.sizefit"
         minSdk = 24
         targetSdk = 35
         versionCode = 1

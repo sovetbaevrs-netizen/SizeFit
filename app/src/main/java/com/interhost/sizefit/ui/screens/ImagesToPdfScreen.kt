@@ -1,4 +1,4 @@
-package com.sizefit.app.ui.screens
+package com.interhost.sizefit.ui.screens
 
 import android.app.Activity
 import android.widget.Toast
@@ -52,17 +52,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.sizefit.app.R
-import com.sizefit.app.ads.AdConfig
-import com.sizefit.app.ads.AdManager
-import com.sizefit.app.ads.findActivity
-import com.sizefit.app.engine.PdfEngine
-import com.sizefit.app.model.CompressionPreset
-import com.sizefit.app.model.PdfPageSize
-import com.sizefit.app.model.ProcessedFileResult
-import com.sizefit.app.model.RecentHistoryItem
-import com.sizefit.app.model.SelectedFile
-import com.sizefit.app.util.FileUtils
+import com.interhost.sizefit.R
+import com.interhost.sizefit.ads.AdConfig
+import com.interhost.sizefit.ads.AdManager
+import com.interhost.sizefit.ads.findActivity
+import com.interhost.sizefit.engine.PdfEngine
+import com.interhost.sizefit.model.CompressionPreset
+import com.interhost.sizefit.model.PdfPageSize
+import com.interhost.sizefit.model.ProcessedFileResult
+import com.interhost.sizefit.model.RecentHistoryItem
+import com.interhost.sizefit.model.SelectedFile
+import com.interhost.sizefit.util.FileUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext

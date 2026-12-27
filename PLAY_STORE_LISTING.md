@@ -1,6 +1,6 @@
 # Google Play Console Listing Metadata — SizeFit
 
-Complete store listing copy, ASO keywords, and Play Console declarations ready to copy/paste when publishing **SizeFit** (`com.sizefit.app`).
+Complete store listing copy, ASO keywords, and Play Console declarations ready to copy/paste when publishing **SizeFit** (`com.interhost.sizefit`).
 
 - **Category:** Tools (Инструменты)
 - **Tags:** Photo & Video, Productivity, Utilities

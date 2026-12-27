@@ -1,4 +1,4 @@
-package com.sizefit.app.engine
+package com.interhost.sizefit.engine
 
 import android.content.Context
 import android.net.Uri
@@ -19,9 +19,9 @@ import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.ProgressHolder
 import androidx.media3.transformer.Transformer
 import androidx.media3.transformer.VideoEncoderSettings
-import com.sizefit.app.model.ProcessedFileResult
-import com.sizefit.app.model.VideoQualityPreset
-import com.sizefit.app.util.FileUtils
+import com.interhost.sizefit.model.ProcessedFileResult
+import com.interhost.sizefit.model.VideoQualityPreset
+import com.interhost.sizefit.util.FileUtils
 import java.io.File
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume

@@ -4,7 +4,7 @@
 
 All file processing runs strictly on-device — zero backend, zero server costs, maximum privacy.
 
-- **Package name / `applicationId`:** `com.sizefit.app`
+- **Package name / `applicationId`:** `com.interhost.sizefit`
 - **Min SDK:** 24 (Android 7.0)
 - **Target / Compile SDK:** 35 (Android 15)
 - **Languages:** English (`en`), Russian (`ru`), Kazakh (`kk`) + in-app language switcher
@@ -59,7 +59,7 @@ All file processing runs strictly on-device — zero backend, zero server costs,
 ## Project Structure
 
 ```text
-app/src/main/java/com/sizefit/app/
+app/src/main/java/com/interhost/sizefit/
 ├── SizeFitApplication.kt          # AdMob initialization & preload
 ├── MainActivity.kt                # Navigation, locale wrapper, Share Intent, UMP, Review
 ├── ads/
@@ -124,7 +124,7 @@ Output paths:
 
 1. **Replace Google AdMob TEST IDs with production IDs:**
    - `app/src/main/AndroidManifest.xml` → `com.google.android.gms.ads.APPLICATION_ID`
-   - `app/src/main/java/com/sizefit/app/ads/AdConfig.kt` → `BANNER_AD_UNIT_ID`, `INTERSTITIAL_AD_UNIT_ID`, `REWARDED_AD_UNIT_ID`
+   - `app/src/main/java/com/interhost/sizefit/ads/AdConfig.kt` → `BANNER_AD_UNIT_ID`, `INTERSTITIAL_AD_UNIT_ID`, `REWARDED_AD_UNIT_ID`
 2. **Configure Release Signing (`signingConfig`):**
    - Generate an upload keystore (`.jks`) — **never commit it to Git**
    - Sign `release` build in `app/build.gradle.kts` (or sign via Android Studio / Play App Signing)

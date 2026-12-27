@@ -1,4 +1,4 @@
-package com.sizefit.app.engine
+package com.interhost.sizefit.engine
 
 import android.content.Context
 import android.graphics.Bitmap
@@ -7,9 +7,9 @@ import android.graphics.Matrix
 import android.net.Uri
 import android.os.Build
 import androidx.exifinterface.media.ExifInterface
-import com.sizefit.app.model.OutputImageFormat
-import com.sizefit.app.model.ProcessedFileResult
-import com.sizefit.app.util.FileUtils
+import com.interhost.sizefit.model.OutputImageFormat
+import com.interhost.sizefit.model.ProcessedFileResult
+import com.interhost.sizefit.util.FileUtils
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream

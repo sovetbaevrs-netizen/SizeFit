@@ -2,7 +2,7 @@
 
 **Last updated:** December 27, 2026
 
-SizeFit ("we", "our", or "us") is developed as an ad-supported offline utility app for Android (`com.sizefit.app`).
+SizeFit ("we", "our", or "us") is developed as an ad-supported offline utility app for Android (`com.interhost.sizefit`).
 
 ## 1. On-Device File Processing
 - All photos, PDF documents, and videos selected in SizeFit are processed **100% locally on your device**.

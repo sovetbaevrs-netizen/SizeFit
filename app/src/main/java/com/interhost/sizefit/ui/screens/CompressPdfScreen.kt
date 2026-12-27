@@ -1,4 +1,4 @@
-package com.sizefit.app.ui.screens
+package com.interhost.sizefit.ui.screens
 
 import android.app.Activity
 import android.widget.Toast
@@ -12,17 +12,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.ArrowDownward
-import androidx.compose.material.icons.rounded.ArrowUpward
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.MergeType
 import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -51,23 +46,25 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.sizefit.app.R
-import com.sizefit.app.ads.AdManager
-import com.sizefit.app.ads.findActivity
-import com.sizefit.app.engine.PdfEngine
-import com.sizefit.app.model.CompressionPreset
-import com.sizefit.app.model.ProcessedFileResult
-import com.sizefit.app.model.RecentHistoryItem
-import com.sizefit.app.model.SelectedFile
-import com.sizefit.app.util.FileUtils
+import com.interhost.sizefit.R
+import com.interhost.sizefit.ads.AdManager
+import com.interhost.sizefit.ads.findActivity
+import com.interhost.sizefit.engine.PdfEngine
+import com.interhost.sizefit.model.CompressionPreset
+import com.interhost.sizefit.model.ProcessedFileResult
+import com.interhost.sizefit.model.RecentHistoryItem
+import com.interhost.sizefit.model.SelectedFile
+import com.interhost.sizefit.util.FileUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MergePdfScreen(
+fun CompressPdfScreen(
     adManager: AdManager,
+    initialUri: android.net.Uri? = null,
+    onConsumeInitialUri: () -> Unit = {},
     onRecordHistory: suspend (RecentHistoryItem) -> Unit,
     onBack: () -> Unit
 ) {
@@ -75,7 +72,7 @@ fun MergePdfScreen(
     val activity = context.findActivity()
     val scope = rememberCoroutineScope()
 
-    var selectedPdfs by remember { mutableStateOf<List<SelectedFile>>(emptyList()) }
+    var selectedPdf by remember { mutableStateOf<SelectedFile?>(null) }
     var preset by remember { mutableStateOf(CompressionPreset.MEDIUM) }
     var isProcessing by remember { mutableStateOf(false) }
     var progressDone by remember { mutableIntStateOf(0) }
@@ -83,22 +80,35 @@ fun MergePdfScreen(
     var result by remember { mutableStateOf<ProcessedFileResult?>(null) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
+    androidx.compose.runtime.LaunchedEffect(initialUri) {
+        if (initialUri != null) {
+            val pages = withContext(Dispatchers.IO) {
+                PdfEngine.getPdfPageCount(context, initialUri)
+            }
+            selectedPdf = SelectedFile(
+                uri = initialUri,
+                name = FileUtils.getDisplayName(context, initialUri),
+                sizeBytes = FileUtils.getFileSize(context, initialUri),
+                pageCount = pages
+            )
+            onConsumeInitialUri()
+        }
+    }
+
     val picker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenMultipleDocuments()
-    ) { uris ->
-        if (uris.isNotEmpty()) {
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
             scope.launch {
-                val mapped = withContext(Dispatchers.IO) {
-                    uris.map { uri ->
-                        SelectedFile(
-                            uri = uri,
-                            name = FileUtils.getDisplayName(context, uri),
-                            sizeBytes = FileUtils.getFileSize(context, uri),
-                            pageCount = PdfEngine.getPdfPageCount(context, uri)
-                        )
-                    }
+                val pages = withContext(Dispatchers.IO) {
+                    PdfEngine.getPdfPageCount(context, uri)
                 }
-                selectedPdfs = (selectedPdfs + mapped).distinctBy { it.uri }
+                selectedPdf = SelectedFile(
+                    uri = uri,
+                    name = FileUtils.getDisplayName(context, uri),
+                    sizeBytes = FileUtils.getFileSize(context, uri),
+                    pageCount = pages
+                )
                 result = null
                 errorMessage = null
             }
@@ -108,7 +118,7 @@ fun MergePdfScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.tool_merge_pdf_title)) },
+                title = { Text(stringResource(R.string.tool_compress_pdf_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
@@ -135,113 +145,46 @@ fun MergePdfScreen(
             ) {
                 Icon(Icons.Rounded.PictureAsPdf, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
-                Text(
-                    if (selectedPdfs.isEmpty()) stringResource(R.string.btn_pick_pdfs)
-                    else stringResource(R.string.btn_pick_more)
-                )
+                Text(stringResource(R.string.btn_pick_pdf))
             }
 
-            if (selectedPdfs.isNotEmpty()) {
-                Text(
-                    text = stringResource(R.string.files_selected, selectedPdfs.size),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
+            selectedPdf?.let { pdf ->
                 Card(
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                 ) {
-                    Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
-                        selectedPdfs.forEachIndexed { index, pdf ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = "${index + 1}.",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.width(22.dp)
-                                )
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = pdf.name,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Text(
-                                        text = stringResource(
-                                            R.string.pdf_info,
-                                            pdf.pageCount,
-                                            FileUtils.formatBytes(pdf.sizeBytes)
-                                        ),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                IconButton(
-                                    enabled = index > 0,
-                                    onClick = {
-                                        val list = selectedPdfs.toMutableList()
-                                        val item = list.removeAt(index)
-                                        list.add(index - 1, item)
-                                        selectedPdfs = list
-                                        result = null
-                                    },
-                                    modifier = Modifier.size(32.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.ArrowUpward,
-                                        contentDescription = stringResource(R.string.move_up),
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
-                                IconButton(
-                                    enabled = index < selectedPdfs.lastIndex,
-                                    onClick = {
-                                        val list = selectedPdfs.toMutableList()
-                                        val item = list.removeAt(index)
-                                        list.add(index + 1, item)
-                                        selectedPdfs = list
-                                        result = null
-                                    },
-                                    modifier = Modifier.size(32.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.ArrowDownward,
-                                        contentDescription = stringResource(R.string.move_down),
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
-                                IconButton(
-                                    onClick = {
-                                        selectedPdfs = selectedPdfs.filterNot { it.uri == pdf.uri }
-                                        result = null
-                                    },
-                                    modifier = Modifier.size(32.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Close,
-                                        contentDescription = stringResource(R.string.remove_file),
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
-                            }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.PictureAsPdf,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = pdf.name,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = stringResource(
+                                    R.string.pdf_info,
+                                    pdf.pageCount,
+                                    FileUtils.formatBytes(pdf.sizeBytes)
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                     }
                 }
-            }
-
-            if (selectedPdfs.size == 1) {
-                Text(
-                    text = stringResource(R.string.merge_min_two),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
             }
 
             Text(
@@ -294,18 +237,21 @@ fun MergePdfScreen(
 
             Button(
                 onClick = {
+                    val pdf = selectedPdf ?: return@Button
                     isProcessing = true
                     errorMessage = null
                     result = null
                     progressDone = 0
-                    progressTotal = selectedPdfs.size
+                    progressTotal = pdf.pageCount.coerceAtLeast(1)
 
                     scope.launch {
                         try {
-                            val merged = withContext(Dispatchers.IO) {
-                                PdfEngine.mergePdfs(
+                            val out = withContext(Dispatchers.IO) {
+                                PdfEngine.compressPdf(
                                     context = context,
-                                    files = selectedPdfs,
+                                    uri = pdf.uri,
+                                    originalName = pdf.name,
+                                    originalSizeBytes = pdf.sizeBytes,
                                     preset = preset
                                 ) { done, total ->
                                     scope.launch(Dispatchers.Main) {
@@ -316,14 +262,14 @@ fun MergePdfScreen(
                             }
                             onRecordHistory(
                                 RecentHistoryItem(
-                                    fileName = merged.displayName,
-                                    tool = "merge_pdf",
-                                    originalSizeBytes = merged.originalSizeBytes,
-                                    finalSizeBytes = merged.compressedSizeBytes,
+                                    fileName = out.displayName,
+                                    tool = "pdf",
+                                    originalSizeBytes = out.originalSizeBytes,
+                                    finalSizeBytes = out.compressedSizeBytes,
                                     timestampMs = System.currentTimeMillis()
                                 )
                             )
-                            result = merged
+                            result = out
                             if (activity != null) {
                                 adManager.maybeShowInterstitialAfterTask(activity)
                             }
@@ -334,16 +280,14 @@ fun MergePdfScreen(
                         }
                     }
                 },
-                enabled = selectedPdfs.size >= 2 && !isProcessing,
+                enabled = selectedPdf != null && !isProcessing,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp),
                 shape = RoundedCornerShape(14.dp)
             ) {
-                Icon(Icons.Rounded.MergeType, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
                 Text(
-                    text = stringResource(R.string.btn_merge_pdf),
+                    text = stringResource(R.string.btn_compress),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )

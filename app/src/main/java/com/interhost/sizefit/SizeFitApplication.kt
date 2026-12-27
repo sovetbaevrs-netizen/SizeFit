@@ -1,8 +1,8 @@
-package com.sizefit.app
+package com.interhost.sizefit
 
 import android.app.Application
 import com.google.android.gms.ads.MobileAds
-import com.sizefit.app.ads.AdManager
+import com.interhost.sizefit.ads.AdManager
 
 class SizeFitApplication : Application() {
 

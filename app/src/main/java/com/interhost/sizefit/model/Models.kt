@@ -1,4 +1,4 @@
-package com.sizefit.app.model
+package com.interhost.sizefit.model
 
 import android.net.Uri
 import java.io.File

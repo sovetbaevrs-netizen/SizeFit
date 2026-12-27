@@ -1,4 +1,4 @@
-package com.sizefit.app.util
+package com.interhost.sizefit.util
 
 import android.content.ContentValues
 import android.content.Context
@@ -9,7 +9,7 @@ import android.os.Environment
 import android.provider.MediaStore
 import android.provider.OpenableColumns
 import androidx.core.content.FileProvider
-import com.sizefit.app.model.ProcessedFileResult
+import com.interhost.sizefit.model.ProcessedFileResult
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream

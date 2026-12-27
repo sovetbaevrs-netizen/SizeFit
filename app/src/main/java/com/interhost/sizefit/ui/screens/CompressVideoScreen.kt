@@ -1,4 +1,4 @@
-package com.sizefit.app.ui.screens
+package com.interhost.sizefit.ui.screens
 
 import android.app.Activity
 import android.widget.Toast
@@ -18,7 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.PictureAsPdf
+import androidx.compose.material.icons.rounded.VideoFile
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -46,25 +46,23 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.sizefit.app.R
-import com.sizefit.app.ads.AdManager
-import com.sizefit.app.ads.findActivity
-import com.sizefit.app.engine.PdfEngine
-import com.sizefit.app.model.CompressionPreset
-import com.sizefit.app.model.ProcessedFileResult
-import com.sizefit.app.model.RecentHistoryItem
-import com.sizefit.app.model.SelectedFile
-import com.sizefit.app.util.FileUtils
+import com.interhost.sizefit.R
+import com.interhost.sizefit.ads.AdManager
+import com.interhost.sizefit.ads.findActivity
+import com.interhost.sizefit.engine.VideoCompressor
+import com.interhost.sizefit.model.ProcessedFileResult
+import com.interhost.sizefit.model.RecentHistoryItem
+import com.interhost.sizefit.model.SelectedFile
+import com.interhost.sizefit.model.VideoQualityPreset
+import com.interhost.sizefit.util.FileUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CompressPdfScreen(
+fun CompressVideoScreen(
     adManager: AdManager,
-    initialUri: android.net.Uri? = null,
-    onConsumeInitialUri: () -> Unit = {},
     onRecordHistory: suspend (RecentHistoryItem) -> Unit,
     onBack: () -> Unit
 ) {
@@ -72,53 +70,31 @@ fun CompressPdfScreen(
     val activity = context.findActivity()
     val scope = rememberCoroutineScope()
 
-    var selectedPdf by remember { mutableStateOf<SelectedFile?>(null) }
-    var preset by remember { mutableStateOf(CompressionPreset.MEDIUM) }
+    var selectedVideo by remember { mutableStateOf<SelectedFile?>(null) }
+    var preset by remember { mutableStateOf(VideoQualityPreset.P720) }
     var isProcessing by remember { mutableStateOf(false) }
-    var progressDone by remember { mutableIntStateOf(0) }
-    var progressTotal by remember { mutableIntStateOf(0) }
+    var progressPercent by remember { mutableIntStateOf(0) }
     var result by remember { mutableStateOf<ProcessedFileResult?>(null) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
-
-    androidx.compose.runtime.LaunchedEffect(initialUri) {
-        if (initialUri != null) {
-            val pages = withContext(Dispatchers.IO) {
-                PdfEngine.getPdfPageCount(context, initialUri)
-            }
-            selectedPdf = SelectedFile(
-                uri = initialUri,
-                name = FileUtils.getDisplayName(context, initialUri),
-                sizeBytes = FileUtils.getFileSize(context, initialUri),
-                pageCount = pages
-            )
-            onConsumeInitialUri()
-        }
-    }
 
     val picker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
         if (uri != null) {
-            scope.launch {
-                val pages = withContext(Dispatchers.IO) {
-                    PdfEngine.getPdfPageCount(context, uri)
-                }
-                selectedPdf = SelectedFile(
-                    uri = uri,
-                    name = FileUtils.getDisplayName(context, uri),
-                    sizeBytes = FileUtils.getFileSize(context, uri),
-                    pageCount = pages
-                )
-                result = null
-                errorMessage = null
-            }
+            selectedVideo = SelectedFile(
+                uri = uri,
+                name = FileUtils.getDisplayName(context, uri),
+                sizeBytes = FileUtils.getFileSize(context, uri)
+            )
+            result = null
+            errorMessage = null
         }
     }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.tool_compress_pdf_title)) },
+                title = { Text(stringResource(R.string.tool_compress_video_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
@@ -139,16 +115,16 @@ fun CompressPdfScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             OutlinedButton(
-                onClick = { picker.launch(arrayOf("application/pdf")) },
+                onClick = { picker.launch(arrayOf("video/*")) },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp)
             ) {
-                Icon(Icons.Rounded.PictureAsPdf, contentDescription = null)
+                Icon(Icons.Rounded.VideoFile, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.btn_pick_pdf))
+                Text(stringResource(R.string.btn_pick_video))
             }
 
-            selectedPdf?.let { pdf ->
+            selectedVideo?.let { video ->
                 Card(
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
@@ -160,25 +136,21 @@ fun CompressPdfScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.PictureAsPdf,
+                            imageVector = Icons.Rounded.VideoFile,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.primary
                         )
                         Spacer(Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = pdf.name,
+                                text = video.name,
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Medium,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = stringResource(
-                                    R.string.pdf_info,
-                                    pdf.pageCount,
-                                    FileUtils.formatBytes(pdf.sizeBytes)
-                                ),
+                                text = FileUtils.formatBytes(video.sizeBytes),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -188,40 +160,32 @@ fun CompressPdfScreen(
             }
 
             Text(
-                text = stringResource(R.string.quality_preset_title),
+                text = stringResource(R.string.video_quality_title),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold
             )
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(
-                    selected = preset == CompressionPreset.SMALL,
-                    onClick = { preset = CompressionPreset.SMALL },
-                    label = { Text(stringResource(R.string.preset_small)) }
+                    selected = preset == VideoQualityPreset.P720,
+                    onClick = { preset = VideoQualityPreset.P720 },
+                    label = { Text(stringResource(R.string.video_720p)) }
                 )
                 FilterChip(
-                    selected = preset == CompressionPreset.MEDIUM,
-                    onClick = { preset = CompressionPreset.MEDIUM },
-                    label = { Text(stringResource(R.string.preset_medium)) }
-                )
-                FilterChip(
-                    selected = preset == CompressionPreset.HIGH,
-                    onClick = { preset = CompressionPreset.HIGH },
-                    label = { Text(stringResource(R.string.preset_high)) }
+                    selected = preset == VideoQualityPreset.P480,
+                    onClick = { preset = VideoQualityPreset.P480 },
+                    label = { Text(stringResource(R.string.video_480p)) }
                 )
             }
 
             if (isProcessing) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        text = stringResource(R.string.processing_progress, progressDone, progressTotal),
+                        text = "${stringResource(R.string.video_compressing)} $progressPercent%",
                         style = MaterialTheme.typography.bodySmall
                     )
                     LinearProgressIndicator(
-                        progress = {
-                            if (progressTotal > 0) progressDone.toFloat() / progressTotal.toFloat()
-                            else 0f
-                        },
+                        progress = { progressPercent / 100f },
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -237,33 +201,27 @@ fun CompressPdfScreen(
 
             Button(
                 onClick = {
-                    val pdf = selectedPdf ?: return@Button
+                    val video = selectedVideo ?: return@Button
                     isProcessing = true
                     errorMessage = null
                     result = null
-                    progressDone = 0
-                    progressTotal = pdf.pageCount.coerceAtLeast(1)
+                    progressPercent = 0
 
                     scope.launch {
                         try {
-                            val out = withContext(Dispatchers.IO) {
-                                PdfEngine.compressPdf(
-                                    context = context,
-                                    uri = pdf.uri,
-                                    originalName = pdf.name,
-                                    originalSizeBytes = pdf.sizeBytes,
-                                    preset = preset
-                                ) { done, total ->
-                                    scope.launch(Dispatchers.Main) {
-                                        progressDone = done
-                                        progressTotal = total
-                                    }
-                                }
+                            val out = VideoCompressor.compressVideo(
+                                context = context,
+                                uri = video.uri,
+                                originalName = video.name,
+                                originalSizeBytes = video.sizeBytes,
+                                preset = preset
+                            ) { pct ->
+                                progressPercent = pct
                             }
                             onRecordHistory(
                                 RecentHistoryItem(
                                     fileName = out.displayName,
-                                    tool = "pdf",
+                                    tool = "video",
                                     originalSizeBytes = out.originalSizeBytes,
                                     finalSizeBytes = out.compressedSizeBytes,
                                     timestampMs = System.currentTimeMillis()
@@ -274,20 +232,20 @@ fun CompressPdfScreen(
                                 adManager.maybeShowInterstitialAfterTask(activity)
                             }
                         } catch (_: Exception) {
-                            errorMessage = context.getString(R.string.error_generic)
+                            errorMessage = context.getString(R.string.video_error)
                         } finally {
                             isProcessing = false
                         }
                     }
                 },
-                enabled = selectedPdf != null && !isProcessing,
+                enabled = selectedVideo != null && !isProcessing,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp),
                 shape = RoundedCornerShape(14.dp)
             ) {
                 Text(
-                    text = stringResource(R.string.btn_compress),
+                    text = stringResource(R.string.btn_compress_video),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )

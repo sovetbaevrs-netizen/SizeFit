@@ -1,4 +1,4 @@
-package com.sizefit.app.ads
+package com.interhost.sizefit.ads
 
 import android.app.Activity
 import android.content.Context

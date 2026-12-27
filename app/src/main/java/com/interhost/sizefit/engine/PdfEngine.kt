@@ -1,4 +1,4 @@
-package com.sizefit.app.engine
+package com.interhost.sizefit.engine
 
 import android.content.Context
 import android.graphics.Bitmap
@@ -10,11 +10,11 @@ import android.graphics.pdf.PdfDocument
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.ParcelFileDescriptor
-import com.sizefit.app.model.CompressionPreset
-import com.sizefit.app.model.PdfPageSize
-import com.sizefit.app.model.ProcessedFileResult
-import com.sizefit.app.model.SelectedFile
-import com.sizefit.app.util.FileUtils
+import com.interhost.sizefit.model.CompressionPreset
+import com.interhost.sizefit.model.PdfPageSize
+import com.interhost.sizefit.model.ProcessedFileResult
+import com.interhost.sizefit.model.SelectedFile
+import com.interhost.sizefit.util.FileUtils
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream

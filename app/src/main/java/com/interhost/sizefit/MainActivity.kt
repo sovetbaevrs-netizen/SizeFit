@@ -1,4 +1,4 @@
-package com.sizefit.app
+package com.interhost.sizefit
 
 import android.content.Intent
 import android.net.Uri
@@ -23,17 +23,17 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import com.sizefit.app.ads.BannerAdBar
-import com.sizefit.app.ads.ConsentAndReview
-import com.sizefit.app.model.Screen
-import com.sizefit.app.ui.screens.CompressImageScreen
-import com.sizefit.app.ui.screens.CompressPdfScreen
-import com.sizefit.app.ui.screens.CompressVideoScreen
-import com.sizefit.app.ui.screens.HomeScreen
-import com.sizefit.app.ui.screens.ImagesToPdfScreen
-import com.sizefit.app.ui.screens.MergePdfScreen
-import com.sizefit.app.ui.theme.SizeFitTheme
-import com.sizefit.app.util.HistoryStore
+import com.interhost.sizefit.ads.BannerAdBar
+import com.interhost.sizefit.ads.ConsentAndReview
+import com.interhost.sizefit.model.Screen
+import com.interhost.sizefit.ui.screens.CompressImageScreen
+import com.interhost.sizefit.ui.screens.CompressPdfScreen
+import com.interhost.sizefit.ui.screens.CompressVideoScreen
+import com.interhost.sizefit.ui.screens.HomeScreen
+import com.interhost.sizefit.ui.screens.ImagesToPdfScreen
+import com.interhost.sizefit.ui.screens.MergePdfScreen
+import com.interhost.sizefit.ui.theme.SizeFitTheme
+import com.interhost.sizefit.util.HistoryStore
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
