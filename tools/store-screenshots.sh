@@ -4,9 +4,14 @@ mkdir -p store-screenshots
 adb shell wm size 1080x1920
 adb shell wm density 420
 adb shell settings put system screen_off_timeout 2147483647
+adb root || true
+adb wait-for-device
 adb shell cmd connectivity airplane-mode enable || true
 adb shell svc wifi disable
 adb shell svc data disable
+adb shell iptables -I OUTPUT 1 '!' -o lo -j REJECT || true
+adb shell ip6tables -I OUTPUT 1 '!' -o lo -j REJECT || true
+sleep 3
 adb shell dumpsys connectivity | grep -E 'Active default network|Current Networks:' || true
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard
@@ -14,11 +19,15 @@ adb install -r exact-build/apk/debug/app-debug.apk
 adb shell dumpsys package com.interhost.sizefit | grep -E 'versionCode=4|minSdk|versionName=1.0.3' | tee store-screenshots/version.txt
 grep -q 'versionCode=4 ' store-screenshots/version.txt
 grep -q 'versionName=1.0.3' store-screenshots/version.txt
-adb shell am start -n com.interhost.sizefit/.MainActivity
-sleep 5
+adb shell am start -W -n com.interhost.sizefit/.MainActivity
+sleep 12
+trap 'adb exec-out screencap -p > store-screenshots/diagnostic.png; adb shell uiautomator dump /sdcard/diagnostic.xml; adb pull /sdcard/diagnostic.xml store-screenshots/diagnostic.xml || true; adb logcat -d -s AndroidRuntime ActivityTaskManager > store-screenshots/diagnostic.log || true' ERR
 dump() {
-  adb shell uiautomator dump /sdcard/sizefit-window.xml >/dev/null
-  adb pull /sdcard/sizefit-window.xml /tmp/sizefit-window.xml >/dev/null 2>&1
+  for k in $(seq 1 4); do
+    if adb shell uiautomator dump /sdcard/sizefit-window.xml && adb pull /sdcard/sizefit-window.xml /tmp/sizefit-window.xml >/dev/null 2>&1; then return 0; fi
+    sleep 2
+  done
+  return 1
 }
 taptext() {
   local name="$1" pos
@@ -40,10 +49,10 @@ PY
 }
 capture() {
   local output="$1" expected="$2"
-  dump
-  grep -Fq "$expected" /tmp/sizefit-window.xml
   adb exec-out screencap -p > "store-screenshots/$output.png"
+  dump
   cp /tmp/sizefit-window.xml "store-screenshots/$output.xml"
+  if ! grep -Fq "$expected" /tmp/sizefit-window.xml; then cat /tmp/sizefit-window.xml; return 1; fi
   python3 - "$output" <<'PY'
 import sys, struct
 from pathlib import Path
