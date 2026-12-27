@@ -18,6 +18,10 @@ object AdManager {
         Interhost.showInterstitial(activity, "interstitial")
     }
 
+    fun showAppOpen(activity: Activity) {
+        Interhost.showAppOpen(activity)
+    }
+
     fun showRewardedAd(
         activity: Activity,
         onRewardEarned: () -> Unit

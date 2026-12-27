@@ -22,6 +22,8 @@ class SizeFitApplication : Application() {
             houseConsent = false,
             countryCode = Locale.getDefault().country.uppercase(Locale.US)
         )
+        // Explicitly disable default premium=true state in SDK so ads can load for free users
+        Interhost.setPremiumState(false)
 
         // 2. Initialize Mobile Ads SDK & start INTERHOST Ads Center (single source of truth)
         MobileAds.initialize(this)

@@ -75,6 +75,14 @@ class MainActivity : ComponentActivity() {
                         AdManager.setAdFreeActive(adFreeActive)
                     }
 
+                    // Request App Open ad once on launch/resume when Interhost config & consent are ready
+                    LaunchedEffect(adFreeActive) {
+                        if (!adFreeActive) {
+                            kotlinx.coroutines.delay(2500L)
+                            AdManager.showAppOpen(this@MainActivity)
+                        }
+                    }
+
                     // In-App Review prompt after 3 successful tasks (once)
                     LaunchedEffect(completedCount, reviewPrompted) {
                         if (completedCount >= 3 && !reviewPrompted) {

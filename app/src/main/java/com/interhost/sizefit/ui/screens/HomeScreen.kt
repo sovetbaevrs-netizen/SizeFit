@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import com.interhost.sizefit.BuildConfig
 import com.interhost.sizefit.R
 import com.interhost.sizefit.ads.AdManager
+import com.interhost.sizefit.ads.NativeAdCard
 import com.interhost.sizefit.ads.findActivity
 import com.interhost.sizefit.model.AppLanguage
 import com.interhost.sizefit.model.RecentHistoryItem
@@ -264,6 +265,13 @@ fun HomeScreen(
             )
         }
 
+        // Native ad placement routed through INTERHOST Ads Center (`native_feed`)
+        if (!adFreeActive) {
+            item {
+                NativeAdCard(placement = "native_feed")
+            }
+        }
+
         // Monetization controls: 24h Ad-Free for 1 Rewarded Video + Remove Ads Forever hook
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -404,8 +412,15 @@ fun HomeScreen(
 
         if (BuildConfig.DEBUG) {
             item {
+                var diagText by remember { mutableStateOf(AdManager.diagnostics()) }
+                androidx.compose.runtime.LaunchedEffect(Unit) {
+                    while (true) {
+                        diagText = AdManager.diagnostics()
+                        kotlinx.coroutines.delay(2000L)
+                    }
+                }
                 Text(
-                    text = "Ads Center: ${AdManager.diagnostics()}",
+                    text = "Ads Center: $diagText",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 6.dp)
