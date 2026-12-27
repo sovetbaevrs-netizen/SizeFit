@@ -19,6 +19,7 @@ adb install -r exact-build/apk/debug/app-debug.apk
 adb shell dumpsys package com.interhost.sizefit | grep -E 'versionCode=4|minSdk|versionName=1.0.3' | tee store-screenshots/version.txt
 grep -q 'versionCode=4 ' store-screenshots/version.txt
 grep -q 'versionName=1.0.3' store-screenshots/version.txt
+adb shell am force-stop com.google.android.apps.nexuslauncher || true
 adb shell am start -W -n com.interhost.sizefit/.MainActivity
 sleep 12
 trap 'adb exec-out screencap -p > store-screenshots/diagnostic.png; adb shell uiautomator dump /sdcard/diagnostic.xml; adb pull /sdcard/diagnostic.xml store-screenshots/diagnostic.xml || true; adb logcat -d -s AndroidRuntime ActivityTaskManager > store-screenshots/diagnostic.log || true' ERR
@@ -64,6 +65,13 @@ assert (w,h)==(1080,1920) and len(b)<8_000_000, (p,w,h,len(b))
 print(p,w,h,len(b))
 PY
 }
+dump
+if grep -Fq "Pixel Launcher isn't responding" /tmp/sizefit-window.xml; then
+  taptext 'Close app'
+  adb shell am force-stop com.google.android.apps.nexuslauncher || true
+  adb shell am start -W -n com.interhost.sizefit/.MainActivity
+  sleep 6
+fi
 capture 01-home 'Compress Image'
 taptext 'Compress Image'
 capture 02-compress-image 'Select Photos'
