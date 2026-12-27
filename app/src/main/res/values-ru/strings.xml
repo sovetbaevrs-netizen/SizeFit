@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SizeFit</string>
+    <string name="app_tagline">Офлайн-сжатие фото и PDF</string>
+
+    <string name="home_offline_badge">100% офлайн • Файлы не покидают телефон</string>
+    <string name="tool_compress_image_title">Сжать фото</string>
+    <string name="tool_compress_image_desc">JPG, PNG, WebP, HEIC до точного размера в КБ или МБ</string>
+    <string name="tool_images_to_pdf_title">Фото в PDF</string>
+    <string name="tool_images_to_pdf_desc">Соберите несколько фото в один лёгкий PDF</string>
+    <string name="tool_compress_pdf_title">Сжать PDF</string>
+    <string name="tool_compress_pdf_desc">Уменьшите тяжёлый PDF для почты и госуслуг</string>
+    <string name="tool_merge_pdf_title">Объединить PDF</string>
+    <string name="tool_merge_pdf_desc">Соберите несколько PDF-файлов в один документ</string>
+    <string name="tool_compress_video_title">Сжать видео</string>
+    <string name="tool_compress_video_desc">Уменьшите размер MP4 офлайн для WhatsApp и Telegram</string>
+    <string name="recent_title">Недавние файлы</string>
+    <string name="recent_empty">Здесь появятся обработанные файлы</string>
+    <string name="saved_total_label">Всего сэкономлено</string>
+
+    <string name="btn_pick_images">Выбрать фото</string>
+    <string name="btn_pick_more">Добавить ещё</string>
+    <string name="btn_pick_pdf">Выбрать PDF</string>
+    <string name="btn_compress">Сжать</string>
+    <string name="btn_convert_pdf">Создать PDF</string>
+    <string name="btn_save_all">Сохранить</string>
+    <string name="btn_share">Поделиться</string>
+    <string name="btn_back">Назад</string>
+    <string name="btn_clear">Очистить</string>
+    <string name="btn_done">Готово</string>
+
+    <string name="target_size_title">Целевой размер</string>
+    <string name="custom_size_hint">Свой размер (КБ)</string>
+    <string name="output_format_title">Формат на выходе</string>
+    <string name="quality_preset_title">Качество</string>
+    <string name="preset_small">Минимальный</string>
+    <string name="preset_medium">Баланс</string>
+    <string name="preset_high">Высокое</string>
+    <string name="page_size_title">Размер страницы</string>
+    <string name="page_a4">A4</string>
+    <string name="page_fit">По размеру фото</string>
+
+    <string name="files_selected">Выбрано файлов: %1$d</string>
+    <string name="free_batch_note">Бесплатный лимит: до %1$d фото за раз. Посмотрите короткое видео, чтобы открыть безлимит на эту сессию.</string>
+    <string name="btn_unlock_batch">Видео • Открыть пакет</string>
+    <string name="batch_unlocked">Безлимитная пакетная обработка открыта!</string>
+    <string name="ad_loading_hint">Реклама ещё загружается, попробуйте через пару секунд.</string>
+    <string name="processing_progress">Обработка %1$d из %2$d…</string>
+    <string name="result_title">Готово!</string>
+    <string name="saved_to_gallery">Сохранено в %1$s</string>
+    <string name="save_failed">Не удалось сохранить файл</string>
+    <string name="share_chooser">Поделиться файлом</string>
+    <string name="error_generic">Не удалось обработать файл. Проверьте формат.</string>
+    <string name="png_lossless_note">PNG без потерь — SizeFit уменьшит разрешение, чтобы уложиться в размер.</string>
+    <string name="pdf_info">%1$d стр. • %2$s</string>
+    <string name="remove_file">Удалить</string>
+    <string name="saved_percent">-%1$d%%</string>
+
+    <string name="btn_pick_pdfs">Выбрать PDF-файлы</string>
+    <string name="btn_merge_pdf">Объединить PDF</string>
+    <string name="btn_pick_video">Выбрать видео</string>
+    <string name="btn_compress_video">Сжать видео</string>
+    <string name="merge_min_two">Выберите минимум 2 PDF-файла</string>
+    <string name="move_up">Выше</string>
+    <string name="move_down">Ниже</string>
+
+    <string name="service_presets_title">Быстрые пресеты</string>
+    <string name="preset_egov">eGov (≤2 МБ)</string>
+    <string name="preset_resume">Резюме / Почта</string>
+    <string name="preset_whatsapp">WhatsApp</string>
+    <string name="preset_passport">Паспорт 3×4</string>
+
+    <string name="compare_title">До / После</string>
+    <string name="compare_before">До</string>
+    <string name="compare_after">После</string>
+
+    <string name="language_label">Язык</string>
+    <string name="lang_system">Авто</string>
+    <string name="lang_en">EN</string>
+    <string name="lang_ru">RU</string>
+    <string name="lang_kk">ҚАЗ</string>
+
+    <string name="ad_free_24h_btn">Без рекламы на 24ч (1 видео)</string>
+    <string name="ad_free_active">Режим без рекламы активен</string>
+    <string name="ad_free_unlocked_toast">Реклама отключена на 24 часа!</string>
+    <string name="remove_ads_forever">Убрать рекламу навсегда</string>
+    <string name="remove_ads_coming_soon">Перед релизом подключите ID товара Google Play Billing для приёма оплаты.</string>
+    <string name="sponsored_label">Реклама</string>
+
+    <string name="video_quality_title">Разрешение и размер</string>
+    <string name="video_720p">720p (Баланс)</string>
+    <string name="video_480p">480p (Минимальный)</string>
+    <string name="video_compressing">Сжатие видео офлайн…</string>
+    <string name="video_error">Не удалось сжать это видео на устройстве.</string>
+</resources>

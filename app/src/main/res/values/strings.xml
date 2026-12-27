@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SizeFit</string>
+    <string name="app_tagline">Offline photo &amp; PDF compressor</string>
+
+    <string name="home_offline_badge">100% offline • Files stay on device</string>
+    <string name="tool_compress_image_title">Compress Image</string>
+    <string name="tool_compress_image_desc">Shrink JPG, PNG, WebP, HEIC to exact KB or MB</string>
+    <string name="tool_images_to_pdf_title">Images to PDF</string>
+    <string name="tool_images_to_pdf_desc">Combine photos into one clean, compact PDF</string>
+    <string name="tool_compress_pdf_title">Compress PDF</string>
+    <string name="tool_compress_pdf_desc">Reduce heavy PDF documents for email &amp; portals</string>
+    <string name="tool_merge_pdf_title">Merge PDF</string>
+    <string name="tool_merge_pdf_desc">Combine multiple PDF files into one document</string>
+    <string name="tool_compress_video_title">Compress Video</string>
+    <string name="tool_compress_video_desc">Shrink MP4 videos offline for WhatsApp &amp; Telegram</string>
+    <string name="recent_title">Recent Results</string>
+    <string name="recent_empty">Processed files will appear here</string>
+    <string name="saved_total_label">Total space saved</string>
+
+    <string name="btn_pick_images">Select Photos</string>
+    <string name="btn_pick_more">Add More</string>
+    <string name="btn_pick_pdf">Select PDF</string>
+    <string name="btn_compress">Compress Now</string>
+    <string name="btn_convert_pdf">Create PDF</string>
+    <string name="btn_save_all">Save to Device</string>
+    <string name="btn_share">Share</string>
+    <string name="btn_back">Back</string>
+    <string name="btn_clear">Clear</string>
+    <string name="btn_done">Done</string>
+
+    <string name="target_size_title">Target Size</string>
+    <string name="custom_size_hint">Custom size (KB)</string>
+    <string name="output_format_title">Output Format</string>
+    <string name="quality_preset_title">Quality Preset</string>
+    <string name="preset_small">Small</string>
+    <string name="preset_medium">Balanced</string>
+    <string name="preset_high">High</string>
+    <string name="page_size_title">Page Size</string>
+    <string name="page_a4">A4</string>
+    <string name="page_fit">Fit Image</string>
+
+    <string name="files_selected">%1$d file(s) selected</string>
+    <string name="free_batch_note">Free limit: up to %1$d photos per batch. Watch a short video to unlock unlimited batch for this session.</string>
+    <string name="btn_unlock_batch">Watch Ad • Unlock Batch</string>
+    <string name="batch_unlocked">Unlimited batch unlocked for this session!</string>
+    <string name="ad_loading_hint">Loading ad, please try again in a moment.</string>
+    <string name="processing_progress">Processing %1$d of %2$d…</string>
+    <string name="result_title">Done!</string>
+    <string name="saved_to_gallery">Saved to %1$s</string>
+    <string name="save_failed">Could not save file</string>
+    <string name="share_chooser">Share compressed file</string>
+    <string name="error_generic">Failed to process file. Please check the file format.</string>
+    <string name="png_lossless_note">PNG is lossless — SizeFit resizes dimensions to reach your target size.</string>
+    <string name="pdf_info">%1$d page(s) • %2$s</string>
+    <string name="remove_file">Remove</string>
+    <string name="saved_percent">-%1$d%%</string>
+
+    <string name="btn_pick_pdfs">Select PDFs</string>
+    <string name="btn_merge_pdf">Merge PDFs</string>
+    <string name="btn_pick_video">Select Video</string>
+    <string name="btn_compress_video">Compress Video</string>
+    <string name="merge_min_two">Select at least 2 PDF files</string>
+    <string name="move_up">Move up</string>
+    <string name="move_down">Move down</string>
+
+    <string name="service_presets_title">Quick Presets</string>
+    <string name="preset_egov">eGov (≤2 MB)</string>
+    <string name="preset_resume">Resume / Email</string>
+    <string name="preset_whatsapp">WhatsApp</string>
+    <string name="preset_passport">Passport 3×4</string>
+
+    <string name="compare_title">Before / After</string>
+    <string name="compare_before">Before</string>
+    <string name="compare_after">After</string>
+
+    <string name="language_label">Language</string>
+    <string name="lang_system">Auto</string>
+    <string name="lang_en">EN</string>
+    <string name="lang_ru">RU</string>
+    <string name="lang_kk">ҚАЗ</string>
+
+    <string name="ad_free_24h_btn">No ads for 24h (1 video)</string>
+    <string name="ad_free_active">Ad-free mode active</string>
+    <string name="ad_free_unlocked_toast">Ads disabled for the next 24 hours!</string>
+    <string name="remove_ads_forever">Remove Ads Forever</string>
+    <string name="remove_ads_coming_soon">Connect Google Play Billing product ID before release to enable purchases.</string>
+    <string name="sponsored_label">Sponsored</string>
+
+    <string name="video_quality_title">Resolution &amp; Size</string>
+    <string name="video_720p">720p (Balanced)</string>
+    <string name="video_480p">480p (Smallest)</string>
+    <string name="video_compressing">Compressing video offline…</string>
+    <string name="video_error">Could not compress this video on device.</string>
+</resources>

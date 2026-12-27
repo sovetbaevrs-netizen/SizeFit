@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SizeFit</string>
+    <string name="app_tagline">Фото мен PDF офлайн сығу</string>
+
+    <string name="home_offline_badge">100% офлайн • Файлдар телефонда қалады</string>
+    <string name="tool_compress_image_title">Фотоны сығу</string>
+    <string name="tool_compress_image_desc">JPG, PNG, WebP, HEIC файлдарын дәл КБ немесе МБ-қа дейін сығу</string>
+    <string name="tool_images_to_pdf_title">Фотодан PDF</string>
+    <string name="tool_images_to_pdf_desc">Бірнеше фотоны бір жеңіл PDF-ке біріктіріңіз</string>
+    <string name="tool_compress_pdf_title">PDF сығу</string>
+    <string name="tool_compress_pdf_desc">Пошта мен порталдар үшін үлкен PDF көлемін азайту</string>
+    <string name="tool_merge_pdf_title">PDF біріктіру</string>
+    <string name="tool_merge_pdf_desc">Бірнеше PDF файлын бір құжатқа біріктіріңіз</string>
+    <string name="tool_compress_video_title">Бейнені сығу</string>
+    <string name="tool_compress_video_desc">WhatsApp және Telegram үшін MP4 өлшемін офлайн азайту</string>
+    <string name="recent_title">Соңғы файлдар</string>
+    <string name="recent_empty">Өңделген файлдар осында шығады</string>
+    <string name="saved_total_label">Барлығы үнемделді</string>
+
+    <string name="btn_pick_images">Фото таңдау</string>
+    <string name="btn_pick_more">Тағы қосу</string>
+    <string name="btn_pick_pdf">PDF таңдау</string>
+    <string name="btn_compress">Сығу</string>
+    <string name="btn_convert_pdf">PDF жасау</string>
+    <string name="btn_save_all">Сақтау</string>
+    <string name="btn_share">Бөлісу</string>
+    <string name="btn_back">Артқа</string>
+    <string name="btn_clear">Тазалау</string>
+    <string name="btn_done">Дайын</string>
+
+    <string name="target_size_title">Қажетті өлшем</string>
+    <string name="custom_size_hint">Өз өлшеміңіз (КБ)</string>
+    <string name="output_format_title">Шығатын формат</string>
+    <string name="quality_preset_title">Сапа</string>
+    <string name="preset_small">Ең кіші</string>
+    <string name="preset_medium">Теңгерім</string>
+    <string name="preset_high">Жоғары</string>
+    <string name="page_size_title">Бет өлшемі</string>
+    <string name="page_a4">A4</string>
+    <string name="page_fit">Фото өлшемімен</string>
+
+    <string name="files_selected">Таңдалған файлдар: %1$d</string>
+    <string name="free_batch_note">Тегін шек: бірден %1$d фотоға дейін. Осы сессияға шексіз пакетті ашу үшін қысқа бейне көріңіз.</string>
+    <string name="btn_unlock_batch">Бейне • Пакетті ашу</string>
+    <string name="batch_unlocked">Осы сессияға шексіз өңдеу ашылды!</string>
+    <string name="ad_loading_hint">Жарнама жүктелуде, сәлден соң қайталап көріңіз.</string>
+    <string name="processing_progress">Өңделуде %1$d / %2$d…</string>
+    <string name="result_title">Дайын!</string>
+    <string name="saved_to_gallery">%1$s қалтасына сақталды</string>
+    <string name="save_failed">Файлды сақтау мүмкін болмады</string>
+    <string name="share_chooser">Файлмен бөлісу</string>
+    <string name="error_generic">Файлды өңдеу мүмкін болмады. Форматты тексеріңіз.</string>
+    <string name="png_lossless_note">PNG сапаны жоғалтпайды — өлшемге сыйдыру үшін SizeFit рұқсатын азайтады.</string>
+    <string name="pdf_info">%1$d бет • %2$s</string>
+    <string name="remove_file">Өшіру</string>
+    <string name="saved_percent">-%1$d%%</string>
+
+    <string name="btn_pick_pdfs">PDF файлдарын таңдау</string>
+    <string name="btn_merge_pdf">PDF біріктіру</string>
+    <string name="btn_pick_video">Бейне таңдау</string>
+    <string name="btn_compress_video">Бейнені сығу</string>
+    <string name="merge_min_two">Кемінде 2 PDF файлын таңдаңыз</string>
+    <string name="move_up">Жоғары</string>
+    <string name="move_down">Төмен</string>
+
+    <string name="service_presets_title">Жылдам пресеттер</string>
+    <string name="preset_egov">eGov (≤2 МБ)</string>
+    <string name="preset_resume">Түйіндеме / Пошта</string>
+    <string name="preset_whatsapp">WhatsApp</string>
+    <string name="preset_passport">Құжат 3×4</string>
+
+    <string name="compare_title">Дейін / Кейін</string>
+    <string name="compare_before">Дейін</string>
+    <string name="compare_after">Кейін</string>
+
+    <string name="language_label">Тіл</string>
+    <string name="lang_system">Авто</string>
+    <string name="lang_en">EN</string>
+    <string name="lang_ru">RU</string>
+    <string name="lang_kk">ҚАЗ</string>
+
+    <string name="ad_free_24h_btn">24 сағат жарнамасыз (1 бейне)</string>
+    <string name="ad_free_active">Жарнамасыз режим қосулы</string>
+    <string name="ad_free_unlocked_toast">Жарнама 24 сағатқа өшірілді!</string>
+    <string name="remove_ads_forever">Жарнаманы біржола өшіру</string>
+    <string name="remove_ads_coming_soon">Релиз алдында төлем үшін Google Play Billing тауар ID-ін қосыңыз.</string>
+    <string name="sponsored_label">Жарнама</string>
+
+    <string name="video_quality_title">Ажыратымдылық және өлшем</string>
+    <string name="video_720p">720p (Теңгерім)</string>
+    <string name="video_480p">480p (Ең кіші)</string>
+    <string name="video_compressing">Бейне офлайн сығылуда…</string>
+    <string name="video_error">Бұл бейнені құрылғыда сығу мүмкін болмады.</string>
+</resources>
