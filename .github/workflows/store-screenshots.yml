@@ -1,0 +1,45 @@
+name: SizeFit 1.0.3 real store screenshots
+on:
+  push:
+    branches: ["qa/sizefit-1.0.3-store-screenshots"]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  screenshots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: sizefit-apk-aab
+          run-id: 52102378071
+          github-token: ${{ github.token }}
+          path: exact-build
+      - name: Verify original tested APK
+        shell: bash
+        run: |
+          echo "710475db71096b8c10c92b5364729da01251a67a2c40b440a80a6f55d905b6de  exact-build/apk/debug/app-debug.apk" | sha256sum -c -
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Capture genuine Android screens from verified APK
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: bash tools/store-screenshots.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sizefit-1.0.3-real-screenshots
+          path: store-screenshots/
+          if-no-files-found: error
