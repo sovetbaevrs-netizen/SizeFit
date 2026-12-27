@@ -92,7 +92,7 @@ class YandexInterhostAdapter : Adapter {
         return {disposeBanner()}
     }
     private class Stars(ctx:android.content.Context):RatingBar(ctx,null,android.R.attr.ratingBarStyleSmall), Rating {
-        init {numStars=5;isIndicator=true}
+        init {setNumStars(5);setIsIndicator(true)}
     }
     private fun native(r:Request,id:String):()->Unit {
         val box=r.container ?: run {r.events.failed();return {}}

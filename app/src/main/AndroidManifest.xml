@@ -19,7 +19,7 @@
 
         <provider android:name="com.yandex.mobile.ads.core.initializer.YandexAdsInitializeProvider" tools:node="remove" />
         <meta-data android:name="com.google.android.gms.ads.DELAY_APP_MEASUREMENT_INIT" android:value="true" />
-        <!-- Official Google AdMob TEST App ID. Replace with your real App ID before publishing. -->
+        <!-- AdMob App ID from the build configuration; debug uses the official sample app. -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
             android:value="${admobAppId}" />

@@ -1,6 +1,5 @@
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
@@ -16,7 +15,7 @@ android {
         versionCode = 3
         versionName = "1.0.2"
 
-        manifestPlaceholders["admobAppId"] = providers.gradleProperty("SIZEFIT_ADMOB_APP_ID").orNull?.takeIf { it.isNotBlank() } ?: "ca-app-pub-3940256099942544~3347511713"
+        manifestPlaceholders["admobAppId"] = providers.gradleProperty("SIZEFIT_ADMOB_APP_ID").orNull?.takeIf { it.isNotBlank() } ?: "ca-app-pub-1015904215199331~3620840213"
         buildConfigField("boolean", "HAS_REAL_ADMOB", (manifestPlaceholders["admobAppId"] != "ca-app-pub-3940256099942544~3347511713").toString())
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -35,15 +34,13 @@ android {
         }
         debug {
             isDebuggable = true
+            manifestPlaceholders["admobAppId"] = "ca-app-pub-3940256099942544~3347511713"
         }
     }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-    }
-    kotlinOptions {
-        jvmTarget = "17"
     }
 
     buildFeatures {
