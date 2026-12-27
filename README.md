@@ -6,7 +6,7 @@ All file processing runs strictly on-device — zero backend, zero server costs,
 
 - **Package name / `applicationId`:** `com.interhost.sizefit`
 - **Min SDK:** 24 (Android 7.0)
-- **Target / Compile SDK:** 35 (Android 15)
+- **Target / Compile SDK:** 36 (Android 16)
 - **Languages:** English (`en`), Russian (`ru`), Kazakh (`kk`) + in-app language switcher
 - **Tech stack:** Kotlin 2.1.20, Jetpack Compose BOM 2025.04.01, AGP 8.10.1, Gradle 8.13, Media3 Transformer 1.5.1, DataStore Preferences, Google Mobile Ads (AdMob), Google UMP (GDPR), Google Play In-App Review
 

@@ -58,7 +58,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.interhost.sizefit.BuildConfig
 import com.interhost.sizefit.R
 import com.interhost.sizefit.ads.AdManager
 import com.interhost.sizefit.ads.NativeAdCard
@@ -407,24 +406,6 @@ fun HomeScreen(
         } else {
             items(historyItems) { item ->
                 HistoryRow(item)
-            }
-        }
-
-        if (BuildConfig.DEBUG) {
-            item {
-                var diagText by remember { mutableStateOf(AdManager.diagnostics()) }
-                androidx.compose.runtime.LaunchedEffect(Unit) {
-                    while (true) {
-                        diagText = AdManager.diagnostics()
-                        kotlinx.coroutines.delay(2000L)
-                    }
-                }
-                Text(
-                    text = "Ads Center: $diagText",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 6.dp)
-                )
             }
         }
     }
