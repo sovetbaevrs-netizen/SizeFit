@@ -62,7 +62,6 @@ import kotlinx.coroutines.withContext
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CompressPdfScreen(
-    adManager: AdManager,
     initialUri: android.net.Uri? = null,
     onConsumeInitialUri: () -> Unit = {},
     onRecordHistory: suspend (RecentHistoryItem) -> Unit,
@@ -271,7 +270,7 @@ fun CompressPdfScreen(
                             )
                             result = out
                             if (activity != null) {
-                                adManager.maybeShowInterstitialAfterTask(activity)
+                                AdManager.showInterstitialAfterTask(activity)
                             }
                         } catch (_: Exception) {
                             errorMessage = context.getString(R.string.error_generic)

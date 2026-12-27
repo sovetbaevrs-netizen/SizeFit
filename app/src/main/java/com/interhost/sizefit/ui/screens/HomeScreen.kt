@@ -22,13 +22,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.MergeType
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Compress
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.MergeType
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.PlayCircleOutline
@@ -58,6 +58,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.interhost.sizefit.BuildConfig
 import com.interhost.sizefit.R
 import com.interhost.sizefit.ads.AdManager
 import com.interhost.sizefit.ads.findActivity
@@ -72,7 +73,6 @@ fun HomeScreen(
     historyItems: List<RecentHistoryItem>,
     currentLanguageCode: String,
     adFreeActive: Boolean,
-    adManager: AdManager,
     onChangeLanguage: (String) -> Unit,
     onEnableAdFree24h: () -> Unit,
     onOpenScreen: (Screen) -> Unit,
@@ -246,7 +246,7 @@ fun HomeScreen(
             ToolCard(
                 title = stringResource(R.string.tool_merge_pdf_title),
                 description = stringResource(R.string.tool_merge_pdf_desc),
-                icon = Icons.Rounded.MergeType,
+                icon = Icons.AutoMirrored.Rounded.MergeType,
                 iconBg = Color(0xFFEDE9FE),
                 iconTint = Color(0xFF6D28D9),
                 onClick = { onOpenScreen(Screen.MERGE_PDF) }
@@ -298,24 +298,14 @@ fun HomeScreen(
                         OutlinedButton(
                             onClick = {
                                 if (activity != null) {
-                                    adManager.showRewardedAd(
-                                        activity = activity,
-                                        onRewardEarned = {
-                                            onEnableAdFree24h()
-                                            Toast.makeText(
-                                                context,
-                                                context.getString(R.string.ad_free_unlocked_toast),
-                                                Toast.LENGTH_SHORT
-                                            ).show()
-                                        },
-                                        onAdNotReady = {
-                                            Toast.makeText(
-                                                context,
-                                                context.getString(R.string.ad_loading_hint),
-                                                Toast.LENGTH_SHORT
-                                            ).show()
-                                        }
-                                    )
+                                    AdManager.showRewardedAd(activity) {
+                                        onEnableAdFree24h()
+                                        Toast.makeText(
+                                            context,
+                                            context.getString(R.string.ad_free_unlocked_toast),
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
                                 }
                             },
                             modifier = Modifier.weight(1f),
@@ -409,6 +399,17 @@ fun HomeScreen(
         } else {
             items(historyItems) { item ->
                 HistoryRow(item)
+            }
+        }
+
+        if (BuildConfig.DEBUG) {
+            item {
+                Text(
+                    text = "Ads Center: ${AdManager.diagnostics()}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 6.dp)
+                )
             }
         }
     }

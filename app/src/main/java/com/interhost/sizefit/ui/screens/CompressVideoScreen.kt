@@ -62,7 +62,6 @@ import kotlinx.coroutines.withContext
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CompressVideoScreen(
-    adManager: AdManager,
     onRecordHistory: suspend (RecentHistoryItem) -> Unit,
     onBack: () -> Unit
 ) {
@@ -229,7 +228,7 @@ fun CompressVideoScreen(
                             )
                             result = out
                             if (activity != null) {
-                                adManager.maybeShowInterstitialAfterTask(activity)
+                                AdManager.showInterstitialAfterTask(activity)
                             }
                         } catch (_: Exception) {
                             errorMessage = context.getString(R.string.video_error)

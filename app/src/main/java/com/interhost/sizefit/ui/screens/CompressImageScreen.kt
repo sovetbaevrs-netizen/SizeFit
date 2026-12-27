@@ -72,7 +72,6 @@ import kotlinx.coroutines.withContext
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun CompressImageScreen(
-    adManager: AdManager,
     batchUnlocked: Boolean,
     initialUris: List<android.net.Uri> = emptyList(),
     onConsumeInitialUris: () -> Unit = {},
@@ -321,24 +320,14 @@ fun CompressImageScreen(
                         Button(
                             onClick = {
                                 if (activity != null) {
-                                    adManager.showRewardedAd(
-                                        activity = activity,
-                                        onRewardEarned = {
-                                            onUnlockBatch()
-                                            Toast.makeText(
-                                                context,
-                                                context.getString(R.string.batch_unlocked),
-                                                Toast.LENGTH_SHORT
-                                            ).show()
-                                        },
-                                        onAdNotReady = {
-                                            Toast.makeText(
-                                                context,
-                                                context.getString(R.string.ad_loading_hint),
-                                                Toast.LENGTH_SHORT
-                                            ).show()
-                                        }
-                                    )
+                                    AdManager.showRewardedAd(activity) {
+                                        onUnlockBatch()
+                                        Toast.makeText(
+                                            context,
+                                            context.getString(R.string.batch_unlocked),
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
                                 }
                             },
                             colors = ButtonDefaults.buttonColors(
@@ -416,7 +405,7 @@ fun CompressImageScreen(
                             }
                             results = out
                             if (activity != null) {
-                                adManager.maybeShowInterstitialAfterTask(activity)
+                                AdManager.showInterstitialAfterTask(activity)
                             }
                         } catch (_: Exception) {
                             errorMessage = context.getString(R.string.error_generic)

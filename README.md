@@ -44,15 +44,18 @@ All file processing runs strictly on-device — zero backend, zero server costs,
 7. **History & Space Saved Counter**
    - Persisted locally in DataStore Preferences
 
-8. **Monetization & Compliance**
-   - **Banner Ad** anchored cleanly at bottom (`BannerAdBar.kt`) with safe padding from action buttons
-   - **Interstitial Ad** after completing a task (skips 1st run, 45s cooldown)
-   - **Rewarded Ad** for:
+8. **Monetization & Compliance (INTERHOST Ads Center)**
+   - **Single routing source of truth:** all placements (`banner_home`, `interstitial`, `rewarded`, `app_open`) are routed exclusively through `kz.interhost.ads.core.Interhost` using the registered `AdMobInterhostAdapter` — no hardcoded parallel AdMob banner
+   - **Signed remote config:** `AdsCenter.start(this)` fetches and verifies the Ed25519-signed config (`sizefit`, revision 2+) from `ads.24test.kz`
+   - **Banner Ad** anchored cleanly at bottom (`BannerAdBar.kt`) via `Interhost.bindBanner` / `Interhost.unbind`
+   - **Interstitial Ad** after completing a task via `Interhost.showInterstitial` (cooldown & daily limits controlled by Ads Center)
+   - **Rewarded Ad** via `Interhost.showRewarded` for:
      - Unlocking unlimited batch processing (4+ photos)
-     - Enabling **24h Ad-Free Mode**
+     - Enabling **24h Ad-Free Mode** (`Interhost.setPremiumState(true)`)
    - **Remove Ads Forever** UI entry point (ready for Google Play Billing product ID)
-   - **Google UMP SDK** GDPR/EEA consent check on startup
+   - **Google UMP SDK** GDPR/EEA consent manager registered with `Interhost.consent(...)`
    - **Google Play In-App Review** triggered once after 3 completed tasks
+   - **Debug diagnostics:** `Interhost.diagnostics()` is shown on the home screen in debug builds only
 
 ---
 

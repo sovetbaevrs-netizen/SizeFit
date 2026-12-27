@@ -19,10 +19,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.MergeType
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.MergeType
 import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -67,7 +67,6 @@ import kotlinx.coroutines.withContext
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MergePdfScreen(
-    adManager: AdManager,
     onRecordHistory: suspend (RecentHistoryItem) -> Unit,
     onBack: () -> Unit
 ) {
@@ -325,7 +324,7 @@ fun MergePdfScreen(
                             )
                             result = merged
                             if (activity != null) {
-                                adManager.maybeShowInterstitialAfterTask(activity)
+                                AdManager.showInterstitialAfterTask(activity)
                             }
                         } catch (_: Exception) {
                             errorMessage = context.getString(R.string.error_generic)
@@ -340,7 +339,7 @@ fun MergePdfScreen(
                     .height(52.dp),
                 shape = RoundedCornerShape(14.dp)
             ) {
-                Icon(Icons.Rounded.MergeType, contentDescription = null)
+                Icon(Icons.AutoMirrored.Rounded.MergeType, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
                 Text(
                     text = stringResource(R.string.btn_merge_pdf),

@@ -23,6 +23,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import com.interhost.sizefit.ads.AdManager
 import com.interhost.sizefit.ads.BannerAdBar
 import com.interhost.sizefit.ads.ConsentAndReview
 import com.interhost.sizefit.model.Screen
@@ -35,19 +36,17 @@ import com.interhost.sizefit.ui.screens.MergePdfScreen
 import com.interhost.sizefit.ui.theme.SizeFitTheme
 import com.interhost.sizefit.util.HistoryStore
 import kotlinx.coroutines.launch
+import kz.interhost.ads.core.Interhost
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        val adManager = (application as SizeFitApplication).adManager
         val historyStore = HistoryStore(applicationContext)
 
-        // GDPR / EEA consent flow (required for EU/UK ad serving)
-        ConsentAndReview.gatherConsent(this) {
-            adManager.preloadAll()
-        }
+        // GDPR / EEA consent flow via INTERHOST Ads Center
+        Interhost.requestConsent(this)
 
         val (startScreen, sharedImages, sharedPdf) = parseIncomingShareIntent(intent)
 
@@ -73,7 +72,7 @@ class MainActivity : ComponentActivity() {
 
                     val adFreeActive = adFreeUntilMs > System.currentTimeMillis()
                     LaunchedEffect(adFreeActive) {
-                        adManager.isAdFreeActive = adFreeActive
+                        AdManager.setAdFreeActive(adFreeActive)
                     }
 
                     // In-App Review prompt after 3 successful tasks (once)
@@ -100,7 +99,6 @@ class MainActivity : ComponentActivity() {
                                     historyItems = historyItems,
                                     currentLanguageCode = savedLang,
                                     adFreeActive = adFreeActive,
-                                    adManager = adManager,
                                     onChangeLanguage = { code ->
                                         scope.launch { historyStore.setLanguage(code) }
                                     },
@@ -114,7 +112,6 @@ class MainActivity : ComponentActivity() {
                                 )
 
                                 Screen.COMPRESS_IMAGE -> CompressImageScreen(
-                                    adManager = adManager,
                                     batchUnlocked = batchUnlocked || adFreeActive,
                                     initialUris = pendingImages,
                                     onConsumeInitialUris = { pendingImages = emptyList() },
@@ -124,7 +121,6 @@ class MainActivity : ComponentActivity() {
                                 )
 
                                 Screen.IMAGES_TO_PDF -> ImagesToPdfScreen(
-                                    adManager = adManager,
                                     batchUnlocked = batchUnlocked || adFreeActive,
                                     onUnlockBatch = { batchUnlocked = true },
                                     onRecordHistory = { historyStore.recordResult(it) },
@@ -132,7 +128,6 @@ class MainActivity : ComponentActivity() {
                                 )
 
                                 Screen.COMPRESS_PDF -> CompressPdfScreen(
-                                    adManager = adManager,
                                     initialUri = pendingPdf,
                                     onConsumeInitialUri = { pendingPdf = null },
                                     onRecordHistory = { historyStore.recordResult(it) },
@@ -140,13 +135,11 @@ class MainActivity : ComponentActivity() {
                                 )
 
                                 Screen.MERGE_PDF -> MergePdfScreen(
-                                    adManager = adManager,
                                     onRecordHistory = { historyStore.recordResult(it) },
                                     onBack = { currentScreen = Screen.HOME }
                                 )
 
                                 Screen.COMPRESS_VIDEO -> CompressVideoScreen(
-                                    adManager = adManager,
                                     onRecordHistory = { historyStore.recordResult(it) },
                                     onBack = { currentScreen = Screen.HOME }
                                 )

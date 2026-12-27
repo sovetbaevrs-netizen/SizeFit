@@ -7,15 +7,12 @@ import android.content.res.Configuration
 import com.google.android.play.core.review.ReviewManagerFactory
 import com.google.android.ump.ConsentRequestParameters
 import com.google.android.ump.UserMessagingPlatform
+import kz.interhost.ads.core.Privacy
 import java.util.Locale
 
-object ConsentAndReview {
+object ConsentAndReview : Privacy {
 
-    /**
-     * Requests GDPR/EEA ad consent via Google UMP SDK when required.
-     * Safe no-op in regions where consent is not required.
-     */
-    fun gatherConsent(activity: Activity, onReadyToInitializeAds: () -> Unit) {
+    override fun request(activity: Activity, onChange: (Boolean) -> Unit) {
         val consentInfo = UserMessagingPlatform.getConsentInformation(activity)
         val params = ConsentRequestParameters.Builder()
             .setTagForUnderAgeOfConsent(false)
@@ -26,18 +23,20 @@ object ConsentAndReview {
             params,
             {
                 UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity) {
-                    if (consentInfo.canRequestAds()) {
-                        onReadyToInitializeAds()
-                    }
+                    onChange(consentInfo.canRequestAds())
                 }
             },
             {
-                // On error, proceed gracefully so app remains functional offline/online
-                if (consentInfo.canRequestAds()) {
-                    onReadyToInitializeAds()
-                }
+                onChange(consentInfo.canRequestAds())
             }
         )
+    }
+
+    override fun options(activity: Activity, onChange: (Boolean) -> Unit) {
+        UserMessagingPlatform.showPrivacyOptionsForm(activity) {
+            val consentInfo = UserMessagingPlatform.getConsentInformation(activity)
+            onChange(consentInfo.canRequestAds())
+        }
     }
 
     /**
@@ -57,7 +56,7 @@ object ConsentAndReview {
      */
     fun wrapLocale(base: Context, languageCode: String): Context {
         if (languageCode.isBlank()) return base
-        val locale = Locale(languageCode)
+        val locale = Locale.forLanguageTag(languageCode)
         Locale.setDefault(locale)
         val config = Configuration(base.resources.configuration)
         config.setLocale(locale)
