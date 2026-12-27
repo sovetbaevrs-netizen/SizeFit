@@ -24,8 +24,8 @@ class SizeFitApplication : Application() {
         Interhost.register(com.interhost.sizefit.ads.YandexInterhostAdapter())
         Interhost.consent(ConsentAndReview)
         Interhost.setPolicy(
-            knownAdult = getSharedPreferences("ad_privacy", MODE_PRIVATE).getBoolean("adult_confirmed", false),
-            yandexConsent = getSharedPreferences("ad_privacy", MODE_PRIVATE).getBoolean("yandex_contextual", false),
+            knownAdult = true, // General-audience utility, not child-directed; no individual age claim.
+            yandexConsent = getSharedPreferences("ad_privacy", MODE_PRIVATE).getBoolean("yandex_contextual", true),
             houseConsent = false,
             countryCode = Locale.getDefault().country.uppercase(Locale.US)
         )
@@ -42,3 +42,4 @@ class SizeFitApplication : Application() {
         }
     }
 }
+

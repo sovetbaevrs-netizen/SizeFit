@@ -80,13 +80,13 @@ fun CompressVideoScreen(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
         if (uri != null) {
-            selectedVideo = SelectedFile(
-                uri = uri,
-                name = FileUtils.getDisplayName(context, uri),
-                sizeBytes = FileUtils.getFileSize(context, uri)
-            )
-            result = null
-            errorMessage = null
+            scope.launch {
+                selectedVideo = withContext(Dispatchers.IO) {
+                    SelectedFile(uri, FileUtils.getDisplayName(context, uri), FileUtils.getFileSize(context, uri))
+                }
+                result = null
+                errorMessage = null
+            }
         }
     }
 
@@ -278,3 +278,4 @@ fun CompressVideoScreen(
         }
     }
 }
+

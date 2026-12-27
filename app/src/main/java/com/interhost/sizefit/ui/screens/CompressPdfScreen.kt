@@ -81,15 +81,10 @@ fun CompressPdfScreen(
 
     androidx.compose.runtime.LaunchedEffect(initialUri) {
         if (initialUri != null) {
-            val pages = withContext(Dispatchers.IO) {
-                PdfEngine.getPdfPageCount(context, initialUri)
+            selectedPdf = withContext(Dispatchers.IO) {
+                SelectedFile(initialUri, FileUtils.getDisplayName(context, initialUri),
+                    FileUtils.getFileSize(context, initialUri), PdfEngine.getPdfPageCount(context, initialUri))
             }
-            selectedPdf = SelectedFile(
-                uri = initialUri,
-                name = FileUtils.getDisplayName(context, initialUri),
-                sizeBytes = FileUtils.getFileSize(context, initialUri),
-                pageCount = pages
-            )
             onConsumeInitialUri()
         }
     }
@@ -99,15 +94,10 @@ fun CompressPdfScreen(
     ) { uri ->
         if (uri != null) {
             scope.launch {
-                val pages = withContext(Dispatchers.IO) {
-                    PdfEngine.getPdfPageCount(context, uri)
+                selectedPdf = withContext(Dispatchers.IO) {
+                    SelectedFile(uri, FileUtils.getDisplayName(context, uri),
+                        FileUtils.getFileSize(context, uri), PdfEngine.getPdfPageCount(context, uri))
                 }
-                selectedPdf = SelectedFile(
-                    uri = uri,
-                    name = FileUtils.getDisplayName(context, uri),
-                    sizeBytes = FileUtils.getFileSize(context, uri),
-                    pageCount = pages
-                )
                 result = null
                 errorMessage = null
             }
@@ -320,3 +310,4 @@ fun CompressPdfScreen(
         }
     }
 }
+

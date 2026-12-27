@@ -8,6 +8,9 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.interhost.sizefit.model.RecentHistoryItem
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import org.json.JSONArray
@@ -28,9 +31,11 @@ class HistoryStore(private val context: Context) {
         prefs[keyTotalSaved] ?: 0L
     }
 
-    val historyItems: Flow<List<RecentHistoryItem>> = context.sizeFitStore.data.map { prefs ->
-        parseHistory(prefs[keyHistoryJson] ?: "[]")
-    }
+    val historyItems: Flow<List<RecentHistoryItem>> = context.sizeFitStore.data
+        .map { prefs -> prefs[keyHistoryJson] ?: "[]" }
+        .distinctUntilChanged()
+        .map(::parseHistory)
+        .flowOn(Dispatchers.Default)
 
     val languageCode: Flow<String> = context.sizeFitStore.data.map { prefs ->
         prefs[keyLanguageCode] ?: ""
@@ -115,3 +120,4 @@ class HistoryStore(private val context: Context) {
         }
     }
 }
+

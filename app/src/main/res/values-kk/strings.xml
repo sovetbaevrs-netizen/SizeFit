@@ -99,4 +99,7 @@
     <string name="reward_unavailable">Жарнама қолжетімсіз. Кейінірек қайталап көріңіз.</string>
     <string name="adult_confirmation">Мен 18 жастамын немесе одан асқанмын (жарнамаға рұқсат)</string>
     <string name="saved_partial">%2$d файлдың %1$d сақталды.</string>
+    <string name="nav_home">Басты бет</string>
+    <string name="settings_title">Баптаулар</string>
 </resources>
+

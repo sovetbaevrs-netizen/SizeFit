@@ -99,4 +99,7 @@
     <string name="reward_unavailable">Реклама недоступна. Попробуйте позже.</string>
     <string name="adult_confirmation">Мне 18 лет или больше (включить рекламу)</string>
     <string name="saved_partial">Сохранено %1$d из %2$d файлов.</string>
+    <string name="nav_home">Главная</string>
+    <string name="settings_title">Настройки</string>
 </resources>
+

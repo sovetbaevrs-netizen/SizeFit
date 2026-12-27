@@ -96,12 +96,8 @@ fun CompressImageScreen(
 
     androidx.compose.runtime.LaunchedEffect(initialUris) {
         if (initialUris.isNotEmpty()) {
-            val mapped = initialUris.map { uri ->
-                SelectedFile(
-                    uri = uri,
-                    name = FileUtils.getDisplayName(context, uri),
-                    sizeBytes = FileUtils.getFileSize(context, uri)
-                )
+            val mapped = withContext(Dispatchers.IO) {
+                initialUris.map { uri -> SelectedFile(uri, FileUtils.getDisplayName(context, uri), FileUtils.getFileSize(context, uri)) }
             }
             selectedFiles = (selectedFiles + mapped).distinctBy { it.uri }
             onConsumeInitialUris()
@@ -112,16 +108,14 @@ fun CompressImageScreen(
         contract = ActivityResultContracts.OpenMultipleDocuments()
     ) { uris ->
         if (uris.isNotEmpty()) {
-            val mapped = uris.map { uri ->
-                SelectedFile(
-                    uri = uri,
-                    name = FileUtils.getDisplayName(context, uri),
-                    sizeBytes = FileUtils.getFileSize(context, uri)
-                )
+            scope.launch {
+                val mapped = withContext(Dispatchers.IO) {
+                    uris.map { uri -> SelectedFile(uri, FileUtils.getDisplayName(context, uri), FileUtils.getFileSize(context, uri)) }
+                }
+                selectedFiles = (selectedFiles + mapped).distinctBy { it.uri }
+                results = emptyList()
+                errorMessage = null
             }
-            selectedFiles = (selectedFiles + mapped).distinctBy { it.uri }
-            results = emptyList()
-            errorMessage = null
         }
     }
 
@@ -455,3 +449,4 @@ fun CompressImageScreen(
         }
     }
 }
+

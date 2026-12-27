@@ -12,8 +12,8 @@ android {
         applicationId = "com.interhost.sizefit"
         minSdk = 24
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.0.2"
+        versionCode = 4
+        versionName = "1.0.3"
 
         manifestPlaceholders["admobAppId"] = providers.gradleProperty("SIZEFIT_ADMOB_APP_ID").orNull?.takeIf { it.isNotBlank() } ?: "ca-app-pub-1015904215199331~3620840213"
         buildConfigField("boolean", "HAS_REAL_ADMOB", (manifestPlaceholders["admobAppId"] != "ca-app-pub-3940256099942544~3347511713").toString())
@@ -34,7 +34,6 @@ android {
         }
         debug {
             isDebuggable = true
-            manifestPlaceholders["admobAppId"] = "ca-app-pub-3940256099942544~3347511713"
         }
     }
 
@@ -97,3 +96,4 @@ dependencies {
 
     testImplementation("junit:junit:4.13.2")
 }
+

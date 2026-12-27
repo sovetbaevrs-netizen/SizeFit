@@ -38,14 +38,14 @@ fun NativeAdCard(
     LaunchedEffect(lifecycleOwner, placement, container) {
         while (true) {
             val diag = Interhost.diagnostics()
-            if (diag.startsWith("disabled")) { delay(1500L); continue }
+            if (diag.startsWith("disabled")) { delay(15_000L); continue }
             if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) &&
                 container.isAttachedToWindow &&
                 container.width > 0 && container.childCount == 0
             ) {
                 Interhost.loadNative(lifecycleOwner, container, placement)
             }
-            delay(if (diag.startsWith("ready")) 15_000L else 2_000L)
+            delay(if (diag.startsWith("ready")) 30_000L else 5_000L)
         }
     }
 
@@ -60,3 +60,4 @@ fun NativeAdCard(
         factory = { container }
     )
 }
+

@@ -92,16 +92,14 @@ fun ImagesToPdfScreen(
         contract = ActivityResultContracts.OpenMultipleDocuments()
     ) { uris ->
         if (uris.isNotEmpty()) {
-            val mapped = uris.map { uri ->
-                SelectedFile(
-                    uri = uri,
-                    name = FileUtils.getDisplayName(context, uri),
-                    sizeBytes = FileUtils.getFileSize(context, uri)
-                )
+            scope.launch {
+                val mapped = withContext(Dispatchers.IO) {
+                    uris.map { uri -> SelectedFile(uri, FileUtils.getDisplayName(context, uri), FileUtils.getFileSize(context, uri)) }
+                }
+                selectedFiles = (selectedFiles + mapped).distinctBy { it.uri }
+                result = null
+                errorMessage = null
             }
-            selectedFiles = (selectedFiles + mapped).distinctBy { it.uri }
-            result = null
-            errorMessage = null
         }
     }
 
@@ -426,3 +424,4 @@ fun ImagesToPdfScreen(
         }
     }
 }
+

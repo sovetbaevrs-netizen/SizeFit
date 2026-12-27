@@ -1,5 +1,6 @@
 package com.interhost.sizefit
 
+import android.view.MotionEvent
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -13,6 +14,19 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
@@ -33,6 +47,8 @@ import com.interhost.sizefit.ui.screens.CompressImageScreen
 import com.interhost.sizefit.ui.screens.CompressPdfScreen
 import com.interhost.sizefit.ui.screens.CompressVideoScreen
 import com.interhost.sizefit.ui.screens.HomeScreen
+import com.interhost.sizefit.ui.screens.HistoryScreen
+import com.interhost.sizefit.ui.screens.SettingsScreen
 import com.interhost.sizefit.ui.screens.ImagesToPdfScreen
 import com.interhost.sizefit.ui.screens.MergePdfScreen
 import com.interhost.sizefit.ui.theme.SizeFitTheme
@@ -41,6 +57,11 @@ import kotlinx.coroutines.launch
 import kz.interhost.ads.core.Interhost
 
 class MainActivity : ComponentActivity() {
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN) Interhost.cancelPendingInterstitial()
+        return super.dispatchTouchEvent(ev)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -90,11 +111,12 @@ class MainActivity : ComponentActivity() {
                     // splash integration; file processing and incoming shares are never blocked.
                     LaunchedEffect(currentScreen) {
                         Interhost.unbind("app_open")
+                        Interhost.cancelPendingInterstitial()
                     }
 
-                    // In-App Review prompt after 3 successful tasks (once)
-                    LaunchedEffect(completedCount, reviewPrompted) {
-                        if (completedCount >= 3 && !reviewPrompted) {
+                    // Review only on returning home, never concurrently with a task result ad.
+                    LaunchedEffect(completedCount, reviewPrompted, currentScreen) {
+                        if (completedCount >= 3 && !reviewPrompted && currentScreen == Screen.HOME) {
                             historyStore.markReviewPrompted()
                             ConsentAndReview.launchInAppReview(this@MainActivity)
                         }
@@ -115,7 +137,6 @@ class MainActivity : ComponentActivity() {
                             when (currentScreen) {
                                 Screen.HOME -> HomeScreen(
                                     totalSavedBytes = totalSavedBytes,
-                                    historyItems = historyItems,
                                     currentLanguageCode = savedLang,
                                     adFreeActive = adFreeActive,
                                     onChangeLanguage = { code ->
@@ -124,11 +145,14 @@ class MainActivity : ComponentActivity() {
                                     onEnableAdFree24h = {
                                         scope.launch { historyStore.enableAdFreeFor24Hours() }
                                     },
-                                    onOpenScreen = { currentScreen = it },
-                                    onClearHistory = {
-                                        scope.launch { historyStore.clearHistory() }
-                                    }
+                                    onOpenScreen = { currentScreen = it }
                                 )
+                                Screen.HISTORY -> HistoryScreen(historyItems) {
+                                    scope.launch { historyStore.clearHistory() }
+                                }
+                                Screen.SETTINGS -> SettingsScreen(savedLang) { code ->
+                                    scope.launch { historyStore.setLanguage(code) }
+                                }
 
                                 Screen.COMPRESS_IMAGE -> CompressImageScreen(
                                     batchUnlocked = batchUnlocked || adFreeActive,
@@ -167,8 +191,26 @@ class MainActivity : ComponentActivity() {
                             }
                         }
 
-                        if (!adFreeActive) {
+                        // Keep navigation separate from advertising; tools retain their own Back
+                        // control so a running compression job cannot be cancelled by tab switching.
+                        if (currentScreen in listOf(Screen.HOME, Screen.HISTORY, Screen.SETTINGS)) {
+                            NavigationBar(windowInsets = WindowInsets(0, 0, 0, 0), modifier = Modifier.height(68.dp)) {
+                                listOf(
+                                    Triple(Screen.HOME, Icons.Rounded.Home, R.string.nav_home),
+                                    Triple(Screen.HISTORY, Icons.Rounded.History, R.string.recent_title),
+                                    Triple(Screen.SETTINGS, Icons.Rounded.Settings, R.string.settings_title)
+                                ).forEach { (screen, icon, label) ->
+                                    NavigationBarItem(selected = screen == currentScreen,
+                                        onClick = { currentScreen = screen },
+                                        icon = { Icon(icon, contentDescription = null) },
+                                        label = { Text(stringResource(label), maxLines = 1) })
+                                }
+                            }
+                        }
+                        if (!adFreeActive && currentScreen != Screen.SETTINGS &&
+                            (currentScreen != Screen.HISTORY || historyItems.isNotEmpty())) {
                             HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant)
+                            Spacer(Modifier.height(12.dp))
                             BannerAdBar()
                         }
                     }
@@ -222,3 +264,4 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
+

@@ -178,7 +178,12 @@ object Interhost {
         return placement in running
     }
     @JvmStatic fun unbind(placement:String){ui();running[placement]?.close()}
-    private fun allowed(net:String)=adult&&!premium&&when(net){"admob"->google;"yandex"->yandex;"house"->house;else->false}
+    @JvmStatic fun cancelPendingInterstitial() {
+        ui()
+        running.values.toList().filter { it.format == "interstitial" && !it.showing }.forEach { it.close() }
+    }
+
+    private fun allowed(net:String)=adult&&!premium&&when(net){"admob"->google;"yandex"->yandex&&google;"house"->house;else->false}
     private fun active()=config?.let{it.getBoolean("enabled")&&!it.getBoolean("child_directed")&&it.getLong("expires_at")>now}==true
     @JvmStatic fun showVerifiedRewarded(activity:Activity,placement:String,reference:String,completed:RewardCallback){
         require(reference.matches(Regex("[A-Za-z0-9_-]{16,128}")))
@@ -271,7 +276,7 @@ object Interhost {
                     if(!current.complete(false))return
                     pendingTimeout?.let{main.removeCallbacks(it)};pendingTimeout=null
                     count(type);cancel?.invoke();cancel=null
-                    if(index+1<route.size&&format!="app_open")main.postDelayed({begin(index+1)},500L*(index+1))
+                    if(index+1<route.size&&!fullscreen)main.postDelayed({begin(index+1)},500L*(index+1))
                     else close()
                 }
                 override fun failed(noFill:Boolean)=fail(if(noFill)"no_fill" else "load_failed")
@@ -298,7 +303,7 @@ object Interhost {
                 }
             }
             if(!listener.valid()){close();return}
-            val timeout=if(format=="app_open")2500L else slot.optJSONObject("limits")?.optLong("timeout_ms",7000)?.coerceIn(1000L,15000L)?:7000L
+            val timeout=if(format=="app_open")2500L else if(format=="interstitial")1500L else slot.optJSONObject("limits")?.optLong("timeout_ms",7000)?.coerceIn(1000L,15000L)?:7000L
             listener.count("request_started")
             pendingTimeout=Runnable{listener.fail("timeout")}.also{main.postDelayed(it,timeout)}
             val request=Request(a,box.get(),format,slot.optJSONObject("units")?.optString(net)?:"",slot,debug || config?.optBoolean("test_mode", false)==true,listener,reference)
@@ -306,3 +311,4 @@ object Interhost {
         }
     }
 }
+

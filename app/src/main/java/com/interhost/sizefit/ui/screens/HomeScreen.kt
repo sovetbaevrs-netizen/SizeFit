@@ -70,21 +70,16 @@ import com.interhost.sizefit.util.FileUtils
 @Composable
 fun HomeScreen(
     totalSavedBytes: Long,
-    historyItems: List<RecentHistoryItem>,
     currentLanguageCode: String,
     adFreeActive: Boolean,
     onChangeLanguage: (String) -> Unit,
     onEnableAdFree24h: () -> Unit,
     onOpenScreen: (Screen) -> Unit,
-    onClearHistory: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val activity = context.findActivity()
     var langMenuOpen by remember { mutableStateOf(false) }
-    val adPrefs = context.getSharedPreferences("ad_privacy", android.content.Context.MODE_PRIVATE)
-    var adultConfirmed by remember { mutableStateOf(adPrefs.getBoolean("adult_confirmed", false)) }
-    var allowYandex by remember { mutableStateOf(adPrefs.getBoolean("yandex_contextual", false)) }
 
     val currentLangLabel = when (currentLanguageCode) {
         "en" -> stringResource(R.string.lang_en)
@@ -341,86 +336,7 @@ fun HomeScreen(
             }
         }
 
-        item {
-            Column {
-                if (activity != null && com.google.android.ump.UserMessagingPlatform.getConsentInformation(activity).privacyOptionsRequirementStatus ==
-                    com.google.android.ump.ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED) {
-                    OutlinedButton(onClick = { kz.interhost.ads.core.Interhost.showPrivacyOptions(activity) },
-                        modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.privacy_options)) }
-                }
-                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.adult_confirmation), modifier = Modifier.weight(1f))
-                    androidx.compose.material3.Switch(checked = adultConfirmed, onCheckedChange = {
-                        adultConfirmed = it
-                        adPrefs.edit().putBoolean("adult_confirmed", it).apply()
-                        kz.interhost.ads.core.Interhost.setPolicy(it, allowYandex, false,
-                            java.util.Locale.getDefault().country.uppercase(java.util.Locale.US))
-                        if (it && activity != null) kz.interhost.ads.core.Interhost.requestConsent(activity)
-                    })
-                }
-                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.yandex_contextual), modifier = Modifier.weight(1f))
-                    androidx.compose.material3.Switch(checked = allowYandex, enabled = adultConfirmed, onCheckedChange = {
-                        allowYandex = it
-                        adPrefs.edit().putBoolean("yandex_contextual", it).apply()
-                        kz.interhost.ads.core.Interhost.setYandexConsent(it)
-                    })
-                }
-                OutlinedButton(onClick = {
-                    runCatching {
-                        context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
-                            android.net.Uri.parse("https://app26.coolkaz.kz/sizefit-privacy.html")))
-                    }
-                }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.privacy_policy)) }
-            }
-        }
 
-        item {
-            Spacer(Modifier.height(4.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = stringResource(R.string.recent_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                if (historyItems.isNotEmpty()) {
-                    IconButton(onClick = onClearHistory) {
-                        Icon(
-                            imageVector = Icons.Rounded.DeleteOutline,
-                            contentDescription = stringResource(R.string.btn_clear),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-        }
-
-        if (historyItems.isEmpty()) {
-            item {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(MaterialTheme.colorScheme.surface)
-                        .padding(vertical = 24.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = stringResource(R.string.recent_empty),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-        } else {
-            items(historyItems) { item ->
-                HistoryRow(item)
-            }
-        }
     }
 }
 
@@ -524,6 +440,64 @@ private fun HistoryRow(item: RecentHistoryItem) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+        }
+    }
+}
+
+
+
+@Composable
+fun HistoryScreen(historyItems: List<RecentHistoryItem>, onClearHistory: () -> Unit) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item {
+            Spacer(Modifier.height(4.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = stringResource(R.string.recent_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                if (historyItems.isNotEmpty()) {
+                    IconButton(onClick = onClearHistory) {
+                        Icon(
+                            imageVector = Icons.Rounded.DeleteOutline,
+                            contentDescription = stringResource(R.string.btn_clear),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        }
+
+        if (historyItems.isEmpty()) {
+            item {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(MaterialTheme.colorScheme.surface)
+                        .padding(vertical = 24.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = stringResource(R.string.recent_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        } else {
+            items(historyItems) { item ->
+                HistoryRow(item)
+            }
         }
     }
 }

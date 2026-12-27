@@ -2,7 +2,7 @@ name: Android verification
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, "fix/sizefit-1.0.2"]
   pull_request:
 permissions:
   contents: read
@@ -17,7 +17,8 @@ jobs:
           java-version: '21'
       - uses: android-actions/setup-android@v3
       - run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
-      - run: ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug :app:bundleRelease
+      - run: python3 tools/check_release_ui.py
+      - run: ./gradlew --no-daemon :app:testDebugUnitTest :app:lintVitalRelease :app:assembleDebug :app:bundleRelease
         env:
           ORG_GRADLE_PROJECT_SIZEFIT_ADMOB_APP_ID: ${{ secrets.SIZEFIT_ADMOB_APP_ID }}
       - uses: actions/upload-artifact@v4
@@ -27,3 +28,4 @@ jobs:
             app/build/outputs/apk/debug/*.apk
             app/build/outputs/bundle/release/*.aab
             app/build/outputs/mapping/release/mapping.txt
+

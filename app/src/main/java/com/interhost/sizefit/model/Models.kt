@@ -5,6 +5,8 @@ import java.io.File
 
 enum class Screen {
     HOME,
+    HISTORY,
+    SETTINGS,
     COMPRESS_IMAGE,
     IMAGES_TO_PDF,
     COMPRESS_PDF,
@@ -78,3 +80,4 @@ data class RecentHistoryItem(
     val finalSizeBytes: Long,
     val timestampMs: Long
 )
+

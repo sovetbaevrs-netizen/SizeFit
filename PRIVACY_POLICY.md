@@ -19,11 +19,11 @@ For users in the European Economic Area (EEA) and the United Kingdom, SizeFit us
 
 Learn more about Google advertising data: https://policies.google.com/technologies/ads
 
-Yandex Mobile Ads may be enabled by the user's separate contextual-ad setting. SizeFit disables Yandex personalization and location tracking. Advertising providers may process IP-based location, device or advertising identifiers, app interactions and technical diagnostics to deliver and measure advertisements and prevent fraud. See https://yandex.com/legal/confidential/.
+Yandex Mobile Ads may deliver contextual ads through signed network routing when applicable privacy requirements permit. Previous explicit contextual-ad opt-outs are respected. SizeFit disables Yandex personalization and location tracking. Advertising providers may process IP-based location, device or advertising identifiers, app interactions and technical diagnostics to deliver and measure advertisements and prevent fraud. See https://yandex.com/legal/confidential/.
 
 The app retrieves signed placement rules from ads.24test.kz and sends aggregated ad events (placement, network, version, event type, count and day). This does not include user file names or contents. Android automatic backup is disabled for this release.
 
-The in-app privacy options are provided when required by Google UMP; optional Yandex access can be disabled in the app.
+The in-app privacy options are provided when required by Google UMP; the Privacy Policy and required privacy options are available in Settings.
 
 ## 3. Permissions
 - **Internet & Network State:** Used for advertising, consent forms and remote placement settings/statistics.
@@ -34,3 +34,4 @@ SizeFit is not directed to children under the age of 13.
 
 ## 5. Contact
 If you have questions about this Privacy Policy, please contact the developer at app@coolkaz.kz.
+

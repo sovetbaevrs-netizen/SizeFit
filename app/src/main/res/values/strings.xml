@@ -99,4 +99,7 @@
     <string name="reward_unavailable">Ad unavailable. Try again later.</string>
     <string name="adult_confirmation">I am 18 or older (enable advertising)</string>
     <string name="saved_partial">Saved %1$d of %2$d files.</string>
+    <string name="nav_home">Home</string>
+    <string name="settings_title">Settings</string>
 </resources>
+
