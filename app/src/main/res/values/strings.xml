@@ -80,10 +80,10 @@
     <string name="lang_ru">RU</string>
     <string name="lang_kk">ҚАЗ</string>
 
-    <string name="ad_free_24h_btn">No ads for 24h (1 video)</string>
+    <string name="ad_free_24h_btn">24h Ad-Free</string>
     <string name="ad_free_active">Ad-free mode active</string>
     <string name="ad_free_unlocked_toast">Ads disabled for the next 24 hours!</string>
-    <string name="remove_ads_forever">Remove Ads Forever</string>
+    <string name="remove_ads_forever">Remove Ads</string>
     <string name="remove_ads_coming_soon">Connect Google Play Billing product ID before release to enable purchases.</string>
     <string name="sponsored_label">Sponsored</string>
 
