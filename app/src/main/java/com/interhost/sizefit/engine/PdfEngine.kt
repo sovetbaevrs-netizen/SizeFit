@@ -100,6 +100,9 @@ object PdfEngine {
             when (x) {
                 is PDFormXObject -> compressImages(doc, x.resources, preset, seen)
                 is PDImageXObject -> {
+                    // Optional JPEG2000 codec is not distributed by PDFBox-Android.
+                    // Preserve such streams verbatim rather than attempting to decode them.
+                    if (x.stream.filters?.contains(com.tom_roush.pdfbox.cos.COSName.JPX_DECODE) == true) continue
                     // Keep masks, indexed/CMYK and unusual colour spaces untouched.
                     if (x.isStencil || x.mask != null || x.softMask != null ||
                         x.colorKeyMask != null || x.colorSpace?.name !in setOf("DeviceRGB", "DeviceGray")) continue
